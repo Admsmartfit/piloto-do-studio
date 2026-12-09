@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Propaganda</title><link rel="stylesheet" href="assets/style.css"></head>
+<body><script src="assets/app.js"></script><script>
+const stc=s=>s=='Manual pendente'?'st-Manual':'st-'+s;
+const stTag={Rascunho:'',Aprovado:'t-blu',Agendado:'t-blu',Publicando:'t-yel',Publicado:'t-grn',Falhou:'t-red','Manual pendente':'t-yel',Descartado:''};
+function mini(p){const m=M(p.midia)||{g:'azul'};return `<div class="ig ${p.modelo&&/P03|P04|D09|D12/.test(p.modelo)?'st':''}" style="background:${GRAD[m.g]};min-height:0;max-width:240px"><span class="lg">${esc(S.kit.studio.toUpperCase())}</span>${m.orig=='ia'?'<span class="ia">Feito com IA</span>':''}<div style="font-weight:800;font-size:18px">${esc(p.titulo)}</div>${p.promo?`<div style="font-size:12px">código ${p.promo}</div>`:''}</div>`}
+function post(id){const p=S.posts.find(x=>x.id==id),m=M(p.midia)||{};const blk=m.pessoa&&!m.aut;
+ openM(`<div class="row"><h1 style="flex:1">${esc(p.titulo)}</h1><span class="tag ${stTag[p.st]}">${p.st}</span></div><p class="mut">${p.tipo}${p.pilar?' · pilar '+p.pilar:''}${p.promo?' · Promoção '+p.promo:''} · modelo ${p.modelo} · ${DIAS[(p.dia+7)%7]||''} ${p.hora}</p>
+ <div class="grid g2 s1"><div>${mini(p)}</div><div><label>Legenda (${p.leg.length}/2200)</label><textarea id="lg" style="min-height:140px">${esc(p.leg)}</textarea>
+ ${blk?'<div class="card act b-red"><div class="grow"><b>Mídia bloqueada</b><div class="mut">Pessoa identificável sem autorização de imagem.</div><a href="biblioteca.html">Resolver na Biblioteca</a></div></div>':''}
+ ${p.metr?`<div class="card"><b>Métricas</b><div class="mut">Alcance ${p.metr.alc} · Engajamento ${p.metr.eng} · Seguidores +${p.metr.seg} · Conversas ${p.metr.conv}</div></div>`:''}
+ ${p.erro?`<div class="card act b-red"><div class="grow"><b>Falhou (${p.tent||1}/3)</b><div class="mut">${p.erro}</div></div></div>`:''}</div></div>
+ <div class="btnrow">
+ ${p.st=='Rascunho'?`<button class="p" ${blk?'disabled':''} onclick="mudar(${id},'Aprovado')">Aprovar</button><button onclick="salvaLeg(${id})">Salvar texto</button><button onclick="mudar(${id},'Descartado')">Descartar</button>`:''}
+ ${p.st=='Aprovado'?`<button class="p" onclick="mudar(${id},'Agendado')">Agendar ${p.hora}</button><button onclick="mudar(${id},'Manual pendente')">Publicar manualmente (música/figurinha)</button><button onclick="salvaLeg(${id})">Editar (volta a rascunho)</button>`:''}
+ ${p.st=='Agendado'?`<button class="p" onclick="publicar(${id})">Simular: chegou o horário</button><button onclick="salvaLeg(${id})">Editar (volta a rascunho)</button>`:''}
+ ${p.st=='Falhou'?`<button class="p" ${(p.tent||1)>=3?'disabled':''} onclick="publicar(${id})">Nova tentativa</button><button onclick="mudar(${id},'Rascunho')">Corrigir (volta a rascunho)</button>`:''}
+ ${p.st=='Manual pendente'?`<button class="sm" onclick="toast('Arquivo baixado para o celular')">Baixar arquivo</button><button class="p" onclick="mudar(${id},'Publicado')">Já publiquei</button>`:''}
+ ${p.st=='Publicado'?`<button onclick="dup(${id})">Repetir na próxima semana</button>`:''}</div>`)}
+function salvaLeg(id){const v=$('lg').value;if(v.length>2200){toast('Legenda acima de 2.200 caracteres');return}closeM();act('Texto salvo · post voltou para Rascunho',()=>{const p=S.posts.find(x=>x.id==id);p.leg=v;p.st='Rascunho'})}
+function mudar(id,st){closeM();act('Post: '+st,()=>{const p=S.posts.find(x=>x.id==id);p.st=st;if(st=='Publicado'&&!p.metr)p.metr={alc:0,eng:0,seg:0,conv:0}})}
+function publicar(id){const p=S.posts.find(x=>x.id==id),m=M(p.midia)||{};closeM();
+ let erro=null;if(!S.ig.conectado)erro='Conta do Instagram desconectada: reconecte em Configurações';else if(m.pessoa&&!m.aut)erro='Falta autorização de imagem';else if(p.leg.length>2200)erro='Legenda acima de 2.200 caracteres';
+ if(!erro&&S.ig.usados>=S.ig.limite){act('Limite diário atingido · reagendado para o próximo horário livre',()=>{p.dia++});return}
+ act(erro?'Instagram recusou: '+erro:'Publicado no Instagram'+(m.orig=='ia'?' com rótulo de IA':''),()=>{if(erro){p.st='Falhou';p.erro=erro;p.tent=(p.tent||0)+1;if(p.tent>=3)p.erro+=' · 3 falhas: tentativas paradas, dono avisado'}else{p.st='Publicado';S.ig.usados++;p.metr={alc:300+Math.round(Math.random()*900),eng:20+Math.round(Math.random()*80),seg:Math.round(Math.random()*8),conv:Math.round(Math.random()*4)}}})}
+function dup(id){closeM();act('Duplicado como rascunho',()=>{const p=S.posts.find(x=>x.id==id);S.posts.push(Object.assign({},p,{id:++S.nid,st:'Rascunho',metr:null,dia:Math.min(6,p.dia+7),titulo:p.titulo+' (repetição)'}))})}
+function gerarMes(){if(!confirm('Gerar rascunhos da semana com IA a partir dos pilares e da frequência? (consome IA só para as legendas que o modelo não resolve)'))return;
+ act('IA criou rascunhos na fila de aprovação',()=>{const tot=PILARES.reduce((a,b)=>a+b[1],0);let last='';const mods={Dica:'D01',Bastidor:'D03',Depoimento:'D05','Educativo EMS':'D02',Comunidade:'D11',Aviso:'D09'};const ideias={Dica:'Como respirar no EMS',Bastidor:'Bastidores da manhã',Depoimento:'Depoimento de aluna',['Educativo EMS']:'EMS substitui musculação?',Comunidade:'Aniversariantes do mês',Aviso:'Horários de janeiro'};
+  [2,4,6].forEach((d,i)=>{let pick=PILARES.filter(p=>p[0]!=last)[i%5][0];last=pick;S.posts.push({id:++S.nid,tipo:'Divulgação',pilar:pick,modelo:mods[pick],titulo:ideias[pick],leg:fill(MOD_TXT.L01[1],varsBase({titulo:ideias[pick]+':',dica1:'passo 1',dica2:'passo 2',dica3:'passo 3'})),dia:d,hora:['07:30','12:00','19:00'][i],st:'Rascunho',midia:[3,1,7][i]})})})}
+boot({id:'propaganda',title:'Propaganda · painel e calendário',desc:'Instagram é o canal de alcance; WhatsApp é o canal de conversão. O dono é a única pessoa que aprova, publica e analisa. Divulgação mantém a marca viva; Promoção vende e é medida.',
+view(){
+ const sem=S.posts.filter(p=>p.dia>=0&&p.dia<=6&&!['Descartado'].includes(p.st));const feed=sem.length,meta=S.freq.feed+S.freq.stories;
+ const fila=S.posts.filter(p=>p.st=='Rascunho'||p.st=='Falhou');
+ const pub=S.posts.filter(p=>p.st=='Publicado'&&p.metr).sort((a,b)=>b.metr.eng-a.metr.eng);
+ const ativa=S.promos.find(p=>p.st=='Ativa');
+ return `<div class="row"><a class="btn p" href="pecas.html">+ Criar peça</a><a class="btn" href="promocoes.html">+ Nova promoção</a><button onclick="gerarMes()">✨ Gerar semana com IA</button><span class="tag ${S.ig.conectado?'t-grn':'t-red'}">Instagram ${S.ig.conectado?'conectado '+S.kit.instagram:'desconectado'}</span><span class="tag">${S.ig.usados}/${S.ig.limite} publicações hoje</span></div>
+ <div class="grid g2 g4" style="margin-top:12px">
+ <div class="card"><div class="mut">Posts na semana</div><div class="big">${feed}/${meta}</div><div class="mut">meta: ${S.freq.feed} feed + ${S.freq.stories} stories</div></div>
+ <div class="card"><div class="mut">Esperando sua aprovação</div><div class="big">${fila.length}</div></div>
+ <div class="card"><div class="mut">Alcance (publicados)</div><div class="big">${pub.reduce((a,p)=>a+p.metr.alc,0).toLocaleString('pt-BR')}</div></div>
+ <a class="card mod" href="promocoes.html${ativa?'?id='+ativa.id:''}"><div class="mut">Promoção ativa</div><div class="big" style="font-size:20px">${ativa?ativa.cod:'—'}</div>${ativa?`<div class="mut">${ativa.vendas}/${ativa.meta} vendas · ${ativa.leads} leads</div>`:''}</a></div>
+ ${feed<meta?`<div class="card act b-yel"><div class="grow"><b>Semana vazia</b><div class="mut">Faltam ${meta-feed} posts para a meta de frequência dos próximos 7 dias.</div></div><button class="sm p" onclick="gerarMes()">Completar com IA</button></div>`:''}
+ <h2>Fila de aprovação</h2>${fila.length?fila.map(p=>`<div class="card act ${p.st=='Falhou'?'b-red':'b-gry'}"><div class="grow"><b>${esc(p.titulo)}</b> <span class="tag ${stTag[p.st]}">${p.st}</span><div class="mut">${p.tipo}${p.pilar?' · '+p.pilar:''} · ${DIAS[p.dia]||''} ${p.hora} · ${esc(p.leg.slice(0,80))}…</div></div><button class="p sm" onclick="post(${p.id})">Revisar</button></div>`).join(''):'<div class="card mut">Nada esperando aprovação.</div>'}
+ <h2>Calendário da semana</h2><div class="cal">${DIAS.map((d,i)=>`<div class="day ${i==1?'today':''}"><b style="font-size:13px">${d}</b>${S.posts.filter(p=>p.dia==i).map(p=>`<span class="chip ${stc(p.st)}" onclick="post(${p.id})">${p.hora} · ${esc(p.titulo)}<br><span class="tag ${stTag[p.st]}" style="font-size:10px">${p.st}</span>${p.promo?'<span class="tag t-pur" style="font-size:10px">'+p.promo+'</span>':''}</span>`).join('')}</div>`).join('')}</div>
+ <p class="mut"><span class="tag">Rascunho</span><span class="tag t-blu">Aprovado / Agendado</span><span class="tag t-grn">Publicado</span><span class="tag t-yel">Manual pendente</span><span class="tag t-red">Falhou</span></p>
+ <h2>Revisão semanal</h2><div class="grid g2 s1"><div class="card"><h3>🏆 3 melhores</h3>${pub.slice(0,3).map(p=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span>${esc(p.titulo)} <span class="tag">${p.pilar||p.tipo}</span></span><span><b>${p.metr.eng}</b> eng. <button class="sm" onclick="post(${p.id})">Repetir</button></span></div>`).join('')}</div>
+ <div class="card"><h3>📉 3 piores</h3>${pub.slice(-3).reverse().map(p=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span>${esc(p.titulo)} <span class="tag">${p.pilar||p.tipo}</span></span><span><b>${p.metr.eng}</b> eng.</span></div>`).join('')}<div class="btnrow"><a class="btn sm" href="configuracoes.html#pilares">Ajustar pesos dos pilares</a></div></div></div>`}});
+</script></body></html>

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ficha</title><link rel="stylesheet" href="assets/style.css"></head>
+<body><script src="assets/app.js"></script><script>
+const cid=+qs('id')||1;
+boot({id:'ficha',title:'Ficha do cliente',desc:'Linha do tempo, trilha de 90 dias, protocolo e financeiro em um só lugar.',
+view(){const c=C(cid);if(!c)return '<p>Cliente não encontrado.</p>';
+ const ms=[[0,'Agenda fixa (48 h entre EZbody)'],[0,'Boas-vindas'],[14,'Adaptações 1 a 3'],[21,'Primeira vitória (medidas e fotos)'],[30,'Reavaliação + oferta de adicional'],[60,'Hábito formado (80% das semanas)'],[90,'Formatura: depoimento, indicação, renovação']];
+ const d=c.est=='novo'?c.onb:(['ativo','risco','congelado'].includes(c.est)?999:-1);
+ const cv=S.conversas.find(x=>x.cid==c.id);
+ return `<div class="card"><div class="row"><div class="av" style="width:52px;height:52px;font-size:18px;background:var(--pri)">${ini(c.nome)}</div><div style="flex:1"><h2 style="margin:0">${c.nome}</h2><div class="mut">📱 ${c.wa} ${c.origem?'· Origem: '+c.origem+(c.promo?' ('+c.promo+')':''):''}</div>
+ <div><span class="tag t-blu">${EST_LABEL[c.est]}</span>${c.risco?`<span class="tag t-${c.risco=='vermelho'?'red':c.risco=='laranja'?'org':'yel'}">Risco ${c.risco}</span>`:''}${c.dor>=7?`<span class="tag t-red">Dor ${c.dor}/10</span>`:''}${c.consent?'<span class="tag t-grn">aceita mensagens</span>':'<span class="tag t-red">saiu da lista</span>'}</div></div></div>
+ <div class="btnrow"><a class="btn p" href="whatsapp.html?c=${c.id}">WhatsApp</a>${c.est=='risco'?`<button onclick="ligar(${c.id})">Ligar</button>`:''}${c.recusado?`<button onclick="cobrar(${c.id})">Cobrar</button>`:''}${['lead','conversa','agendado','visitou','proposta'].includes(c.est)?`<button onclick="startWiz(${c.id})">Iniciar avaliação</button>`:''}</div></div>
+ <div class="grid g2 s1"><div>
+ ${c.prog?`<div class="card"><h3>Objetivo e plano</h3><b>${PROGS[c.prog]}</b> <span class="mut">· mix ${MIX[c.prog]}</span>${c.plano?`<div class="mut">${c.plano} · ${c.pay=='auto'?'PIX Automático '+R(c.valor)+'/mês':'PIX à vista '+R(c.contrato||0)}</div>`:''}${c.cred?`<div>${credTag(c)}</div>`:''}${c.prot?`<div class="mut">Protocolo ativo: <b>${PROTS[c.prot].n}</b> (${PROTS[c.prot].f})</div>`:''}${c.perfilClin?`<div class="mut">Perfil clínico: ${c.perfilClin}</div>`:''}</div>`:''}
+ ${d>=0?`<div class="card"><h3>Trilha de 90 dias ${c.est=='novo'?'· dia '+c.onb:''}</h3>${ms.map(([dd,n],i)=>{const ok=i==2?(c.adapt>=3||d>90):d>=dd;return `<div class="mile"><span class="dot ${ok?'ok':''}">${ok?'✓':''}</span>Dia ${dd} · ${n}${i==2&&c.adapt!=null&&c.adapt<3?` (${c.adapt}/3)`:''}</div>`}).join('')}</div>`:''}
+ ${c.contrato?`<div class="card"><h3>Financeiro</h3><table><tr><th>Data</th><th>Valor</th><th>Status</th></tr><tr><td>05/12</td><td>${R(c.valor)}</td><td>${c.recusado?'<span class="tag t-org">recusado</span>':'<span class="tag t-grn">pago</span>'}</td></tr><tr><td>05/11</td><td>${R(c.valor)}</td><td><span class="tag t-grn">pago</span></td></tr></table></div>`:''}
+ </div><div><div class="card"><h3>Linha do tempo</h3><div class="tl">${c.tl.slice().reverse().map(t=>`<div>${t}</div>`).join('')}</div></div>
+ ${cv?`<div class="card"><h3>Última conversa</h3>${cv.msgs.slice(-2).map(m=>`<div class="wa ${m.de=='cli'?'in':''}">${esc(m.t)}</div>`).join('')}</div>`:''}</div></div>`}});
+</script></body></html>

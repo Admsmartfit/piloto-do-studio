@@ -1,0 +1,225 @@
+// =====================================================================
+// Biohacking Studio · Piloto
+// Modelo: créditos (Bio-Credits) · cobrança só PIX (Asaas) · parceiros PJ por sessão
+// Estado compartilhado entre todas as páginas via localStorage
+// =====================================================================
+const KEY='bhs_piloto_v3';
+const NOW_H=10.5; // relógio simulado: terça 08/12, 10h30
+const HOJE_TXT='terça, 08 dez';
+const CRED=15; // 1 crédito avulso = R$ 15
+// Serviços: créditos, capacidade/h, duração, repasse ao parceiro [pico 35%, padrão 40%, vale/FDS 45%], taxa de disponibilidade (no-show < 6 h)
+const SERV={
+ 'EZbody':{nome:'EZbody (EMS)',cr:4,cap:2,dur:'40 min + 20 min de ritual',rep:[21,24,27],ns:12},
+ 'Musculação':{nome:'Bio-Force (musculação)',cr:1,cap:10,dur:'60 min em fluxo circular',rep:[5.25,6,6.75],ns:3},
+ 'Cellu-Erase':{nome:'Cellu-Erase (eletrolipólise)',cr:3,cap:2,dur:'80 min (40 aparelho + 40 bike)',rep:[24,24,24],ns:12},
+ 'Avaliação':{nome:'Avaliação Biohacking',cr:0,cap:1,dur:'40 min',rep:[0,0,0],ns:0}};
+const FAIXA=['Pico (35%)','Padrão (40%)','Vale / FDS (45%)'];
+function faixa(h,fds){if(fds)return 2;if((h>=6&&h<9)||(h>=17&&h<21))return 0;return 2} // 06-09/17-21 pico · 09-17/21-22 vale
+function repasse(mod,h,fds){return (SERV[mod]||SERV['Musculação']).rep[faixa(h,fds)]}
+// Objetivo de entrada (perfil) → mix sugerido de 24 créditos/mês
+const PROGS={seca:'Emagrecimento',firm:'Firmeza e tônus',vit:'Dor, inchaço e 50+',sculpt:'Performance e definição'};
+const MIX={seca:'4 EZbody + 2 Cellu-Erase + 2 Bio-Force',firm:'4 EZbody + 8 Bio-Force',vit:'4 EZbody (Edema/Easy Relax) + 8 Bio-Force leve',sculpt:'3 EZbody + 12 Bio-Force'};
+const PROTS={edema:{n:'Treino de Edema',f:'5 Hz',r:'2 s',p:'350 µs',o:'contínuo',t:'5 min/grupo'},fibra:{n:'Adaptação Fibra Vermelha',f:'20 Hz',r:'1 s',p:'300 µs',o:'4s/4s',t:'5 min/grupo'},emag:{n:'Emagrecimento',f:'7 Hz',r:'1 s',p:'350 µs',o:'contínuo',t:'5 min/grupo'},hiper:{n:'Hipertrofia "Pump"',f:'85 Hz',r:'0,5 s',p:'400 µs',o:'4s/4s',t:'5 min/grupo'},relax:{n:'Easy Relax',f:'100 Hz',r:'2 s',p:'250 µs',o:'contínuo',t:'5 min/grupo'}};
+// Planos de 24 créditos/ciclo: [PIX Automático mensal, desconto à vista %, meses, nome, total PIX à vista]
+const PRICE={mensal:[360,0,1,'Mensal Flex',360],tri:[336,5,3,'Trimestral',957.60],sem:[318,6,6,'Semestral',1793.52],anual:[299,6.4,12,'Anual Âncora',3360]};
+const eqMes=k=>PRICE[k][4]/PRICE[k][2];
+const porCred=k=>eqMes(k)/24;
+const EST_LABEL={lead:'Lead novo',conversa:'Em conversa',agendado:'Avaliação agendada',visitou:'Visitou',proposta:'Proposta',novo:'Cliente novo (0-90d)',ativo:'Ativo',risco:'Em risco',congelado:'Congelado',ex:'Ex-cliente',perdido:'Perdido / frio'};
+const ROLES={dono:'Dono / Gestor',cons:'Consultor / Recepção',pers:'Parceiro / Instrutor',aluno:'Aluno (app)'};
+const DIAS=['Seg 07','Ter 08','Qua 09','Qui 10','Sex 11','Sáb 12','Dom 13'];
+const PILARES=[['Dica',25],['Bastidor',15],['Depoimento',15],['Educativo EMS',25],['Comunidade',10],['Aviso',10]];
+const GRAD={azul:'linear-gradient(160deg,#0EA5E9,#1E3A8A)',rosa:'linear-gradient(160deg,#F472B6,#7C3AED)',verde:'linear-gradient(160deg,#34D399,#065F46)',laranja:'linear-gradient(160deg,#FB923C,#9A3412)',cinza:'linear-gradient(160deg,#94A3B8,#1E293B)',roxo:'linear-gradient(160deg,#A78BFA,#312E81)'};
+// Ramp-up do plano de negócios: [mês, ocup. útil, ocup. FDS, alunos, bruto, repasses, receita studio, Asaas+Simples, lucro, caixa acumulado]
+const RAMP=[[1,12,0,35,10745.32,4692,6053.32,375.83,-14662.51,-14662.51],[2,18,0,53,16187.27,7068,9119.27,566.18,-11786.90,-26449.41],[3,24,20,76,23167.61,10197,12970.61,805.28,-8174.67,-34624.09],[4,30,25,95,28928.33,12732,16196.33,1039.66,-5183.33,-39807.42],[5,36,30,113,34689.04,15267,19422.04,1246.72,-2164.68,-41972.10],[6,41,35,130,39592.07,17424,22168.07,1422.76,405.30,-41566.80],[7,48,35,150,45891.72,20178,25713.72,1650.59,3723.13,-37843.67],[8,55,35,171,52177.51,22926,29251.51,1877.91,7033.60,-30810.07],[9,62,35,191,58423.30,25650,32773.30,2103.78,10329.53,-20480.55],[10,66,35,203,62065.13,27240,34825.13,2235.48,12249.65,-8230.90],[11,68,35,209,63865.26,28026,35839.26,2300.58,13198.68,4967.78],[12,70,35,215,65651.53,28806,36845.53,2365.17,14140.35,19108.14]];
+const FIXOS=[['Aluguel',8000],['Energia',4000],['Água',400],['Manutenção, limpeza e café self-service',1500],['Franquia Avaliações Biohacking',1500],['Diarista MEI 2x/semana',1440],['RT CREF',400],['Marketing / tráfego pago',2000],['30 aulas demonstrativas EZbody (R$ 20)',600],['Softwares / API',500]];
+
+const MOD_IMG=[
+ ['D01','Dica de treino','4:5, 1:1','Pilar Dica','div'],['D02','Carrossel educativo (5 cards)','4:5','"O que é EMS?", mitos e verdades','div'],['D03','Conheça o espaço','4:5, 9:16','Pilar Bastidor','div'],['D04','Equipamento em destaque','4:5, 9:16','Apresentar EZbody ou Cellu-Erase','div'],['D05','Depoimento','4:5, 9:16','Pilar Depoimento (com autorização)','div'],['D06','Antes e depois (fotos reais)','4:5','Resultado real com autorização','div'],['D07','Frase motivacional','1:1, 9:16','Dias sem pauta','div'],['D08','Horários da semana','4:5, 9:16','Aviso fixo ou mudança','div'],['D09','Aviso / feriado','9:16','Feriados e recados','div'],['D10','Data comemorativa','4:5, 9:16','Calendário de datas','div'],['D11','Apresente o parceiro','4:5','Pilar Comunidade','div'],['D12','Pergunta para o público','9:16','Story de engajamento','div'],
+ ['P01','Oferta com preço','4:5, 9:16','Desconto em plano','pro'],['P02','Aula demonstrativa EZbody','4:5, 9:16','Captar novos alunos','pro'],['P03','Contagem regressiva','9:16','Stories durante a Promoção','pro'],['P04','Último dia','9:16','Story final','pro'],['P05','Esgotado','4:5, 9:16','Limite atingido','pro'],['P06','Traga um amigo','4:5, 9:16','Objetivo Indicação','pro'],['P07','Pacote de créditos','4:5','Vender créditos avulsos','pro'],['P08','Volta para o studio','4:5, 9:16','Reativar ex-alunos','pro'],['P09','Upgrade de plano','4:5','Alunos ativos','pro'],['P10','Desafio de N dias','4:5, 9:16','Engajar e vender','pro'],['P11','Carrossel da oferta (4 cards)','4:5','Explicar condições','pro'],['P12','Membros Fundadores / sazonal','4:5, 9:16','Datas comerciais','pro']];
+const MOD_TXT={L01:['Dica','{titulo} {dica1} · {dica2} · {dica3}. Quer treinar com acompanhamento? Chama no WhatsApp: {link} {hashtags}'],L02:['Bastidor','Assim começa o dia aqui no {studio}, das 6h às 22h. Vem conhecer: {endereco} {hashtags}'],L03:['Depoimento','“{frase}” — {nome}, aluno há {tempo}. Sua história começa com uma avaliação: {link}'],L04:['Oferta','{oferta}: de {preco_de} por {preco_por} até {fim}. Garanta pelo WhatsApp com o código {codigo}: {link}'],L05:['Demonstrativa','Aula demonstrativa de EZbody grátis até {fim}. Só {vagas} vagas. Agende: {link}'],L06:['Último dia','Último dia de {oferta}! Depois de hoje volta ao preço normal. {link}'],L07:['Traga um amigo','Treinar junto é melhor. Indique um amigo e os dois ganham {brinde}. Até {fim}: {link}']};
+const MOD_WA={W01:['Mensagem pronta do link','Oi! Quero saber da oferta {codigo}.'],W02:['Primeira resposta (perfis)','Oi, {nome}! Aqui é do {studio} 💙 Qual é o seu objetivo principal?\n1) Emagrecer\n2) Firmeza e tônus\n3) Dor, inchaço ou 50+\n4) Performance e definição'],W03:['Convite para avaliação','{nome}, tenho horário para sua Avaliação Biohacking com aula demonstrativa de EZbody em {dia} às {hora}. Posso confirmar?'],W04:['Lembrete da avaliação','Oi, {nome}! Amanhã às {hora} é sua avaliação. Venha com roupa confortável e garrafa de água. Endereço: {endereco}'],W05:['Proposta pós-avaliação','{nome}, gostou da sessão? O plano {plano} sai por {preco_por}/mês no PIX até {fim}. Quer garantir?'],W06:['Oferta para a base','Oi, {nome}! {oferta} só até {fim}. Responda QUERO para garantir. Para não receber mais, responda SAIR.'],W07:['Reativação','{nome}, sentimos sua falta no {studio}! Para voltar, preparamos {oferta} até {fim}. Responda SAIR para não receber.'],W08:['Follow-up de lead parado','Oi, {nome}! Ainda posso te ajudar a começar? Tenho horários essa semana, das 6h às 22h.'],W09:['Créditos vencendo','Oi, {nome}! Você tem {saldo} créditos que vencem em {venc}. Quer que eu reserve seus horários desta semana?']};
+
+function seed(){return{
+ role:'dono',
+ mes:{n:6,entrou:15900,meta:39592,prev:40350,contratado:38900,inad:2.1,ativos:130},
+ travas:{maxDesc:10,auto:false,paused:false,pisoCred:11.00},
+ idleSent:false,quorumOk:false,repassePago:false,nid:300,ig:{conectado:true,limite:25,usados:3},waApi:'oficial',modo:'tec',freq:{feed:3,stories:5},
+ aluno:{id:11,cargas:{'Leg press':[60,65,70,72],'Cadeira extensora':[25,27,30,30],'Remada baixa':[30,32,32,35]},pontos:340,ind:2,booked:[],cancel:null,mod:'EZbody'},
+ kit:{studio:'Biohacking Studio',cor1:'#2563EB',cor2:'#0EA5E9',tom:'Falamos assim: direto, baseado em dados, respeitando o pouco tempo de quem nos procura.\nNão falamos: "milagre", "sem esforço", "corpo perfeito".',endereco:'Rua das Palmeiras, 120 · Moema',whatsapp:'(11) 99999-0000',instagram:'@biohackingstudio',hashtags:'#ezbody #biohacking #moema',logos:3,fotos:10},
+ parceiros:[
+  {id:1,nome:'Rafa Moreira',tipo:'EZbody',contrato:'PJ · cessão de infraestrutura',q:{pico:22,padrao:10,vale:14,ns:2}},
+  {id:2,nome:'Camila Torres',tipo:'EZbody',contrato:'PJ · cessão de infraestrutura',q:{pico:16,padrao:8,vale:20,ns:1}},
+  {id:3,nome:'Diego Lopes',tipo:'Musculação',contrato:'PJ · cessão de infraestrutura',q:{pico:190,padrao:80,vale:150,ns:6}},
+  {id:4,nome:'Bianca Reis',tipo:'Cellu-Erase',contrato:'Salão-Parceiro 60% + franquia de avaliações R$ 1.500',q:{pico:4,padrao:2,vale:4,ns:0},aval:41},
+  {id:5,nome:'Paulo Sena',tipo:'RT',contrato:'Responsável Técnico CREF · R$ 400/mês',q:null}],
+ demos:{usadas:17,limite:30},
+ clients:[
+  {id:1,nome:'Ana Souza',wa:'(11) 98811-2034',est:'risco',risco:'vermelho',prog:'seca',prot:'emag',plano:'Anual Âncora',pk:'anual',pay:'auto',valor:299,contrato:3588,dias:22,cred:{saldo:24,venc:'15/12'},motivo:'22 dias sem vir · 24 créditos parados · visitou FAQ de cancelamento',tl:['Mar · Comprou Anual Âncora (PIX Automático)','Nov · Frequência caiu','Há 7 dias · Visitou FAQ de cancelamento'],kan:'vermelho',auto:'Nenhuma (evita mensagem robótica)',consent:true},
+  {id:2,nome:'Bruno Lima',wa:'(11) 97722-4410',est:'risco',risco:'laranja',prog:'seca',prot:'emag',plano:'Mensal Flex',pk:'mensal',pay:'auto',valor:360,contrato:360,dias:5,cred:{saldo:0,venc:'—'},motivo:'PIX Automático não debitado ontem',recusado:true,tl:['Mês 4 · Renovação Mensal Flex','Ontem · PIX Automático não debitado (saldo insuficiente)'],kan:'laranja',auto:'Nova tentativa + PIX copia e cola enviado',consent:true},
+  {id:3,nome:'Carla Mendes',wa:'(11) 96655-1290',est:'lead',origem:'Instagram',promo:'FUNDADOR',perfil:'Firmeza e tônus',prog:'firm',valor:3360,semResp:2,tl:['Hoje 08h30 · Chegou pelo link FUNDADOR'],consent:true},
+  {id:4,nome:'Mariana Costa',wa:'(11) 95544-8821',est:'novo',onb:3,adapt:1,prog:'vit',prot:'edema',plano:'Semestral',pk:'sem',pay:'avista',valor:298.92,contrato:1793.52,cred:{saldo:20,venc:'05/01'},perfilClin:'Lipedema',dor:8,dorTxt:'Dor tardia nota 8 após Adaptação 1',tl:['Dia 0 · Comprou Semestral à vista no PIX','Dia 1 · Adaptação 1 (Edema 5 Hz)','Dia 3 · Relatou dor 8/10 no WhatsApp D+2'],consent:true},
+  {id:5,nome:'Juliana Rocha',wa:'(11) 94433-7781',est:'agendado',origem:'Indicação (Fernanda)',perfil:'Emagrecimento',prog:'seca',valor:3360,quando:'Hoje 16h',tl:['Ontem · Avaliação agendada'],consent:true},
+  {id:6,nome:'Pedro Alves',wa:'(11) 93322-9012',est:'proposta',origem:'Clínica parceira (nutrologia)',perfil:'Firmeza e tônus',prog:'firm',valor:3360,tl:['Ontem · Avaliação feita','Ontem · Proposta enviada (régua de 7 dias D+1)'],consent:true},
+  {id:7,nome:'Fernanda Dias',wa:'(11) 92211-3345',est:'ativo',prog:'sculpt',prot:'hiper',plano:'Anual Âncora',pk:'anual',pay:'avista',valor:280,contrato:3360,dias:1,cred:{saldo:6,venc:'18/12'},tl:['Abr · Comprou Anual Âncora à vista','Jul · Formatura dia 90'],consent:true},
+  {id:8,nome:'Ricardo Nunes',wa:'(11) 91100-5567',est:'risco',risco:'amarelo',prog:'seca',prot:'emag',plano:'Trimestral',pk:'tri',pay:'auto',valor:336,contrato:1008,dias:8,cred:{saldo:17,venc:'14/12'},motivo:'8 dias sem check-in · 17 créditos vencem em 14/12',tl:['Jul · Comprou Trimestral','Há 8 dias · Último check-in'],kan:'amarelo',auto:'WhatsApp "Sentimos a sua falta!" assinado pelo parceiro',consent:true},
+  {id:9,nome:'Helena Prado',wa:'(11) 98877-6655',est:'congelado',prog:'vit',prot:'relax',plano:'Semestral',pk:'sem',pay:'avista',valor:298.92,contrato:1793.52,cred:{saldo:24,venc:'congelado'},volta:'15/12',tl:['Há 12 dias · Congelou 30 dias (viagem) · créditos pausados'],consent:true},
+  {id:10,nome:'Marcos Vieira',wa:'(11) 97766-5544',est:'ex',prog:'seca',valor:0,motivoSaida:'Financeiro',wb:'D+60',kan:'cancelados',tl:['Out · Cancelou (financeiro)','D+30 · "Como você está?" enviado','D+60 · Prova social enviada'],consent:true},
+  {id:11,nome:'Patrícia Gomes',wa:'(11) 96543-2109',est:'novo',onb:24,adapt:3,prog:'firm',prot:'fibra',plano:'Trimestral',pk:'tri',pay:'avista',valor:319.20,contrato:957.60,cred:{saldo:14,venc:'22/12'},dias:0,tl:['Dia 0 · Comprou Trimestral à vista no PIX','Semana 2 · 3 adaptações concluídas','Dia 21 · Primeira vitória: -3 cm cintura'],consent:true},
+  {id:12,nome:'Lucas Martins',wa:'(11) 95432-1098',est:'conversa',origem:'Balcão',perfil:'Performance e definição',prog:'sculpt',valor:3360,tl:['Hoje · Entrou pela porta'],consent:true},
+ ],
+ agenda:[
+  {id:1,h:6,res:'EZbody 01',cid:7,mod:'EZbody',st:'presente',pid:1},{id:2,h:7,res:'EZbody 01',cid:8,mod:'EZbody',st:'falta',pid:1},{id:3,h:8,res:'EZbody 01',cid:2,mod:'EZbody',st:'presente',pid:1},
+  {id:4,h:10,res:'EZbody 01',cid:4,mod:'EZbody',st:'agendado',pid:2},{id:5,h:10,res:'Salão Bio-Force',cid:7,mod:'Musculação',st:'agendado',pid:3},
+  {id:6,h:11,res:'Cellu-Erase',cid:9,mod:'Cellu-Erase',st:'agendado',pid:4},{id:7,h:14,res:'Salão Bio-Force',cid:1,mod:'Musculação',st:'agendado',pid:3},
+  {id:8,h:16,res:'EZbody 02',cid:5,mod:'Avaliação',st:'agendado',pid:4},{id:9,h:18,res:'EZbody 01',cid:11,mod:'EZbody',st:'agendado',pid:1},
+  {id:10,h:19,res:'EZbody 01',cid:7,mod:'EZbody',st:'agendado',pid:1},{id:11,h:20,res:'Salão Bio-Force',cid:11,mod:'Musculação',st:'agendado',pid:3}],
+ conversas:[
+  {id:1,cid:3,modo:'humano',dono:null,unread:2,msgs:[{de:'cli',t:'Oi! Quero saber da oferta FUNDADOR.',h:'08:30'},{de:'bot',t:'Oi, Carla! Aqui é do Biohacking Studio 💙 Qual é o seu objetivo principal?\n1) Emagrecer\n2) Firmeza e tônus\n3) Dor, inchaço ou 50+\n4) Performance e definição',h:'08:30'},{de:'cli',t:'2. Trabalho até tarde, só consigo depois das 19h',h:'08:32'},{de:'bot',t:'Entendi! Vou chamar uma consultora para te ajudar 😊',h:'08:32'}]},
+  {id:2,cid:5,modo:'bot',dono:'Júlia',unread:0,msgs:[{de:'bot',t:'Oi, Juliana! Sua Avaliação Biohacking está confirmada para hoje às 16h. Endereço: Rua das Palmeiras, 120.',h:'Ontem'},{de:'cli',t:'Obrigada! Vou sim',h:'Ontem'},{de:'bot',t:'Lembrete: hoje às 16h é sua avaliação. Venha com roupa confortável e garrafa de água 💧',h:'08:00'}]},
+  {id:3,cid:2,modo:'humano',dono:'Júlia',unread:1,msgs:[{de:'bot',t:'Oi, Bruno! O PIX Automático da renovação não foi debitado. Segue o PIX copia e cola para não perder seus créditos.',h:'Ontem'},{de:'cli',t:'Vou ver isso hoje à noite',h:'07:50'}]},
+  {id:4,cid:10,modo:'humano',dono:null,unread:1,msgs:[{de:'bot',t:'Marcos, olha o resultado da turma de novembro: média de -4 cm de cintura em 8 semanas 💪 Quer fazer uma reavaliação gratuita?',h:'Seg'},{de:'cli',t:'Oi! Como funciona pra voltar? Tá mais barato?',h:'09:12'}]},
+  {id:5,cid:12,modo:'bot',dono:'Júlia',unread:0,msgs:[{de:'op',t:'Oi Lucas, foi um prazer te receber! Te mando os horários da avaliação.',h:'09:40'}]}],
+ reguas:[
+  {id:'lead',n:'Lead novo → resposta em 30 s com pergunta de perfil e 2 horários',modo:'auto'},
+  {id:'lead4h',n:'Lead sem resposta 4 h → "sua vaga fica reservada até às 20h"; 48 h → tarefa de ligação',modo:'auto'},
+  {id:'fila',n:'Lead sem dono em 15 min → distribui para o próximo da fila',modo:'auto'},
+  {id:'aval',n:'Avaliação agendada → confirmação, lembretes 24 h e 2 h, triagem PAR-Q',modo:'auto'},
+  {id:'semvenda',n:'Avaliação sem venda → régua de 7 dias (D+1 resumo, D+3 depoimento, D+7 condição)',modo:'auto'},
+  {id:'dor',n:'Sessão de adaptação EZbody → WhatsApp D+1 e D+2 sobre dor tardia (0-10)',modo:'auto'},
+  {id:'cred',n:'Créditos parados → aviso 7 dias antes de vencer, com horários livres',modo:'auto'},
+  {id:'risco',n:'Radar diário → amarelo recebe "Sentimos a sua falta!" do parceiro',modo:'auto'},
+  {id:'cobranca',n:'PIX Automático não debitado → nova tentativa, PIX copia e cola e tarefa humana no 3º dia',modo:'auto'},
+  {id:'fds',n:'Fim de semana → horário só abre com quórum de 3 créditos; convite para completar',modo:'sugestao'},
+  {id:'upgrade',n:'Mês 2 do Mensal Flex / mês 11 do anual → oferta de plano mais longo',modo:'sugestao'},
+  {id:'ocioso',n:'Horário vale < 35% com meta atrasada → oferta para ex-alunos e leads antigos',modo:'sugestao'},
+  {id:'winback',n:'Fim do acesso → reativação D+30, D+60, D+90',modo:'auto'}],
+ midia:[
+  {id:1,nome:'Fachada do studio',g:'cinza',orig:'upload',tags:['espaço','fachada'],pessoa:false,aut:false,uso:12},
+  {id:2,nome:'Equipamento EZbody 01',g:'azul',orig:'upload',tags:['equipamento','EMS'],pessoa:false,aut:false,uso:4},
+  {id:3,nome:'Salão Bio-Force (luz circadiana)',g:'verde',orig:'upload',tags:['espaço','musculação'],pessoa:false,aut:false,uso:40},
+  {id:4,nome:'Ana no leg press',g:'laranja',orig:'upload',tags:['aluna','musculação'],pessoa:true,aut:true,uso:60},
+  {id:5,nome:'Mariana na sessão EZbody',g:'rosa',orig:'upload',tags:['aluna','EMS'],pessoa:true,aut:false,uso:99},
+  {id:6,nome:'Rafa (parceiro EZbody)',g:'roxo',orig:'upload',tags:['equipe','parceiro'],pessoa:true,aut:true,uso:20},
+  {id:7,nome:'Textura energia azul',g:'azul',orig:'ia',tags:['fundo','abstrato'],pessoa:false,aut:false,uso:90,cmd:'Fundo abstrato com ondas elétricas azuis, estilo minimalista, cores do Kit'},
+  {id:8,nome:'Balcão de shots e café',g:'laranja',orig:'upload',tags:['espaço','self-service'],pessoa:false,aut:false,uso:45}],
+ posts:[
+  {id:1,tipo:'Divulgação',pilar:'Educativo EMS',modelo:'D02',titulo:'O que é EMS? Mitos e verdades',leg:'EMS não é milagre: é método. 40 minutos que cabem na sua agenda. Arrasta para ver os 4 mitos 👉 #ezbody',dia:0,hora:'19:00',st:'Publicado',midia:7,metr:{alc:2140,eng:186,seg:14,conv:6}},
+  {id:2,tipo:'Divulgação',pilar:'Bastidor',modelo:'D03',titulo:'6h da manhã, luz fria',leg:'Assim começa o dia aqui no Biohacking Studio, das 6h às 22h. Vem conhecer: Rua das Palmeiras, 120',dia:1,hora:'07:30',st:'Publicado',midia:3,metr:{alc:980,eng:61,seg:3,conv:1}},
+  {id:3,tipo:'Promoção',pilar:'',modelo:'P12',titulo:'Membros Fundadores · Anual',leg:'Membros Fundadores: Anual Âncora de R$ 299 por R$ 280/mês à vista no PIX até 31/12. Código FUNDADOR: bhs.link/fundador',dia:2,hora:'12:00',st:'Agendado',midia:2,promo:'FUNDADOR'},
+  {id:4,tipo:'Divulgação',pilar:'Depoimento',modelo:'D05',titulo:'Depoimento Mariana',leg:'“Em 3 semanas já sinto as pernas mais leves” — Mariana',dia:3,hora:'19:00',st:'Rascunho',midia:5},
+  {id:5,tipo:'Divulgação',pilar:'Dica',modelo:'D01',titulo:'3 dicas para a dor tardia',leg:'Dor no 2º dia é normal. 1) Hidrate · 2) Caminhe leve · 3) Durma bem. Quer treinar com acompanhamento? bhs.link/wa',dia:4,hora:'12:00',st:'Rascunho',midia:4},
+  {id:6,tipo:'Promoção',pilar:'',modelo:'P03',titulo:'FUNDADOR contagem regressiva (story)',leg:'Faltam 23 dias para fechar as vagas de Membros Fundadores',dia:5,hora:'10:00',st:'Manual pendente',midia:7,promo:'FUNDADOR'},
+  {id:7,tipo:'Divulgação',pilar:'Comunidade',modelo:'D11',titulo:'Apresente o parceiro: Rafa',leg:'Conheça o Rafa, técnico de EMS do nosso pool de parceiros.',dia:-1,hora:'19:00',st:'Publicado',midia:6,metr:{alc:1420,eng:133,seg:9,conv:2}},
+  {id:8,tipo:'Divulgação',pilar:'Aviso',modelo:'D09',titulo:'Fim de semana sob demanda',leg:'Sábado e domingo: o horário abre quando juntar 3 créditos agendados. Reserve pelo app!',dia:-2,hora:'10:00',st:'Publicado',midia:8,metr:{alc:640,eng:22,seg:0,conv:0}}],
+ promos:[
+  {id:1,cod:'FUNDADOR',obj:'Novos alunos',oferta:'Anual Âncora à vista no PIX',plano:'anual',de:299,por:280,inicio:'01/12',fim:'31/12',meta:35,limite:50,custo:2000,st:'Ativa',cliques:412,leads:23,exp:11,vendas:9,receita:30240,publico:'Seguidores + página + clínicas parceiras'},
+  {id:2,cod:'PREVENDA',obj:'Novos alunos',oferta:'Trimestral à vista com 1 avaliação extra',plano:'tri',de:336,por:319.2,inicio:'15/10',fim:'15/11',meta:20,limite:0,custo:1200,st:'Analisada',cliques:880,leads:41,exp:19,vendas:14,receita:13406.4,nota:4,conclusao:'Pré-venda via Meta Ads e clínicas parceiras converteu bem; gargalo foi o comparecimento (46%). Repetir com lembrete de 2 h mais forte.',publico:'Seguidores'},
+  {id:3,cod:'VOLTA25',obj:'Reativar ex-alunos',oferta:'Semestral à vista + reavaliação',plano:'sem',de:318,por:298.92,inicio:'01/11',fim:'20/11',meta:8,limite:0,custo:300,st:'Encerrada',cliques:96,leads:12,exp:6,vendas:3,receita:5380.56,publico:'38 ex-alunos com consentimento'}]
+}}
+
+let S=JSON.parse(localStorage.getItem(KEY)||'null')||seed();
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const $=id=>document.getElementById(id);
+const R=n=>'R$ '+Math.round(n).toLocaleString('pt-BR');
+const R2=n=>'R$ '+Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const C=id=>S.clients.find(c=>c.id==id);
+const P=id=>S.promos.find(p=>p.id==id);
+const M=id=>S.midia.find(m=>m.id==id);
+const PA=id=>S.parceiros.find(p=>p.id==id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const qs=k=>new URLSearchParams(location.search).get(k);
+const first=n=>n.split(' ')[0];
+const ini=n=>n.split(' ').map(x=>x[0]).slice(0,2).join('');
+function fill(t,v){return t.replace(/\{(\w+)\}/g,(m,k)=>v[k]!=null?v[k]:m)}
+function varsBase(extra){const k=S.kit,p=S.promos.find(x=>x.st=='Ativa')||{};return Object.assign({studio:k.studio,endereco:k.endereco,whatsapp:k.whatsapp,instagram:k.instagram,hashtags:k.hashtags,oferta:p.oferta,preco_de:p.de&&R(p.de),preco_por:p.por&&R(p.por),fim:p.fim,codigo:p.cod,link:p.cod?'bhs.link/'+p.cod.toLowerCase():'bhs.link/wa',vagas:9,brinde:'4 créditos extras',plano:p.plano&&PRICE[p.plano][3]},extra||{})}
+function credTag(c){if(!c.cred)return '';const s=c.cred.saldo;return `<span class="tag ${s==0?'t-red':s>=15?'t-yel':'t-grn'}">${s} créditos · vence ${c.cred.venc}</span>`}
+
+// ---------------- UX: toast / desfazer / modal ----------------
+let tT;
+function toast(msg,undo){const t=$('toast');$('tmsg').textContent=msg;$('tund').style.display=undo?'':'none';$('tund').onclick=()=>{undo();t.style.display='none'};t.style.display='flex';clearTimeout(tT);tT=setTimeout(()=>t.style.display='none',5000)}
+function act(msg,fn){const snap=JSON.stringify(S);fn();save();render();toast(msg,()=>{S=JSON.parse(snap);save();render()})}
+function openM(h){$('mbox').innerHTML=h;$('ovl').style.display='flex'}
+function closeM(){$('ovl').style.display='none'}
+
+// ---------------- Navegação ----------------
+const NAV=[
+ ['Operação do dia',[['hoje','Hoje','hoje.html','◉',['dono','cons','pers']],['whatsapp','WhatsApp','whatsapp.html','✆',['dono','cons']],['agenda','Agenda e check-in','agenda.html','▦',['dono','cons']],['instrutor','Painel do parceiro','instrutor.html','⚡',['dono','pers']]]],
+ ['Clientes',[['funil','Funil de leads (CRM)','funil.html','⇢',['dono','cons']],['carteira','Carteira e resgate','carteira.html','☺',['dono','cons','pers']]]],
+ ['Vender',[['novo','Novo cliente (10 s)','novo.html','＋',['dono','cons']],['avaliacao','Avaliação e proposta','avaliacao.html','✓',['dono','cons','pers']]]],
+ ['Propaganda',[['propaganda','Painel e calendário','propaganda.html','📣',['dono']],['pecas','Criar peças','pecas.html','🎨',['dono']],['biblioteca','Biblioteca e Kit da marca','biblioteca.html','🖼',['dono']],['promocoes','Promoções e resultado','promocoes.html','🏷',['dono']]]],
+ ['Gestão',[['numeros','Números e caixa','numeros.html','▲',['dono']],['parceiros','Parceiros e repasses','parceiros.html','🤝',['dono','pers']],['config','Configurações e travas','configuracoes.html','⚙',['dono']]]]];
+const BOTTOM={dono:['hoje','whatsapp','agenda','propaganda','numeros'],cons:['hoje','whatsapp','agenda','funil','novo'],pers:['hoje','instrutor','parceiros','avaliacao']};
+function navItem(id){for(const g of NAV)for(const it of g[1])if(it[0]==id)return it}
+function groupOf(id){for(const g of NAV)if(g[1].some(i=>i[0]==id))return g[0];return 'Piloto'}
+function badge(id){
+ if(id=='whatsapp')return S.conversas.filter(c=>c.modo=='humano'&&c.unread).length;
+ if(id=='propaganda')return S.posts.filter(p=>p.st=='Rascunho'||p.st=='Falhou').length;
+ if(id=='hoje')return actions().filter(a=>a.who.includes(S.role)).length;
+ if(id=='carteira')return S.clients.filter(c=>c.risco=='vermelho').length;
+ if(id=='funil')return S.clients.filter(c=>c.est=='lead').length;
+ return 0}
+function setRole(r){S.role=r;save();
+ if(r=='aluno'){location.href='aluno.html';return}
+ const it=navItem(PAGE.id);if(PAGE.id=='aluno'||(it&&!it[4].includes(r))){location.href=r=='pers'?'instrutor.html':'hoje.html';return}
+ render()}
+function resetAll(){if(confirm('Restaurar todos os dados de demonstração?')){localStorage.removeItem(KEY);S=seed();save();location.href='index.html'}}
+function topbar(){return `<header class="top"><button id="menuBtn" onclick="document.querySelector('aside').classList.toggle('open')">☰</button>
+ <a class="logo" href="index.html">Biohacking<i>Studio</i></a><span class="tag-sim hide-m">PILOTO · MÊS ${S.mes.n}</span><span class="sp"></span>
+ <span class="hide-m" style="font-size:12px;opacity:.7">Ver como:</span><select onchange="setRole(this.value)">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${S.role==k?'selected':''}>${v}</option>`).join('')}</select>
+ <button class="hide-m" onclick="resetAll()" title="Restaurar dados">↺</button></header>`}
+function shell(inner){
+ const side=`<aside><a href="index.html" class="${PAGE.id=='index'?'on':''}">🗺 Mapa do piloto</a>`+NAV.map(([g,items])=>{const vis=items.filter(i=>i[4].includes(S.role));if(!vis.length)return'';return `<div class="grp">${g}</div>`+vis.map(([id,l,href,ic])=>{const n=badge(id);return `<a href="${href}" class="${PAGE.id==id?'on':''}"><span>${ic}</span>${l}${n?`<span class="n">${n}</span>`:''}</a>`}).join('')}).join('')+`<div class="grp">App do aluno</div><a href="#" onclick="setRole('aluno');return false">📱 Abrir app da aluna</a></aside>`;
+ const bot=`<nav class="bottom">${(BOTTOM[S.role]||[]).map(id=>{const it=navItem(id);return `<a href="${it[2]}" class="${PAGE.id==id?'on':''}"><b>${it[3]}</b>${it[1].split(' ')[0]}</a>`}).join('')}</nav>`;
+ const it=navItem(PAGE.id);const warn=it&&!it[4].includes(S.role)?`<div class="help">Esta tela é do perfil <b>${it[4].map(r=>ROLES[r]).join(', ')}</b>. Você está vendo como ${ROLES[S.role]}.</div>`:'';
+ return topbar()+`<div class="wrap">${side}<main><div class="crumb">${groupOf(PAGE.id)} › ${PAGE.title}</div><h1>${PAGE.title}</h1>${PAGE.desc?`<p class="desc">${PAGE.desc}</p>`:''}${warn}${inner}</main></div>${bot}`}
+let PAGE={};
+function render(){const html=PAGE.view();$('root').innerHTML=PAGE.raw?html:shell(html);if(PAGE.after)PAGE.after()}
+function boot(cfg){PAGE=cfg;document.title=cfg.title+' · Biohacking Studio';
+ document.body.insertAdjacentHTML('beforeend','<div id="root"></div><div id="toast"><span id="tmsg"></span><button id="tund">Desfazer (5s)</button></div><div id="ovl" onclick="if(event.target===this)closeM()"><div class="m" id="mbox"></div></div>');
+ render()}
+
+// ---------------- Ações do dia (compartilhadas) ----------------
+function actions(){const L=[];
+ S.clients.forEach(c=>{
+  if(c.est=='risco'&&c.risco=='vermelho'&&!c.cancelReq)L.push({cls:'b-red',c,v:c.contrato,t:`${c.motivo} · ${c.plano} (${R(c.contrato)} em risco)`,b:'Ligar agora',fn:`ligar(${c.id})`,who:['dono','cons']});
+  if(c.cancelReq)L.push({cls:'b-red',c,v:c.contrato||c.valor,t:'Abriu o fluxo de cancelamento no app agora · ligue antes de confirmar',b:'Ligar agora',fn:`ligar(${c.id})`,who:['dono','cons']});
+  if(c.est=='risco'&&c.risco=='laranja')L.push({cls:'b-org',c,v:c.valor,t:c.recusado?`PIX Automático não debitado ontem (${R(c.valor)} · ${c.plano}) · 0 créditos`:`${c.motivo}`,b:c.recusado?'Cobrar PIX':'Iniciar atendimento',fn:c.recusado?`cobrar(${c.id})`:`ligar(${c.id})`,who:['dono','cons']});
+  if(c.est=='lead'&&!c.respondido)L.push({cls:'b-blu',c,v:c.valor,t:`Lead novo · ${c.origem}${c.promo?' '+c.promo:''} · ${c.perfil} · sem resposta há ${c.semResp||0}h`,b:'Responder',fn:`location.href='whatsapp.html?c=${c.id}'`,who:['dono','cons']});
+  if(c.dor>=7&&!c.dorAvisado)L.push({cls:c.dor>=9?'b-red':'b-yel',c,v:c.contrato||c.valor,t:`${c.est=='novo'?'Onboarding dia '+c.onb+' · ':''}${c.dorTxt}`,b:'Avisar parceiro',fn:`avisarPers(${c.id})`,who:['dono','cons']});
+  if(c.persAlert)L.push({cls:'b-red',c,v:(c.contrato||c.valor)+1,t:`Alerta de dor: ${c.dorTxt}`,b:'Ver no painel',fn:`location.href='instrutor.html'`,who:['pers']});
+  if(c.est=='novo'&&c.onb<=14&&!c.persAlert)L.push({cls:'b-blu',c,v:c.valor/2,t:`Onboarding dia ${c.onb} · Adaptação EZbody ${Math.min(3,(c.adapt||0)+1)}/3`,b:'Ver ficha',fn:`location.href='cliente.html?id=${c.id}'`,who:['pers']});
+  if(c.est=='agendado'&&!c.confirmado)L.push({cls:'b-blu',c,v:c.valor*0.6,t:`Avaliação Biohacking ${c.quando} · ${c.perfil} · triagem PAR-Q enviada`,b:'Confirmar',fn:`confirmarAval(${c.id})`,who:['cons','dono']});
+  if(c.cred&&c.est!='congelado'&&c.cred.saldo>=12&&!c.credAvisado&&c.est!='risco')L.push({cls:'b-yel',c,v:c.cred.saldo*CRED*0.5,t:`${c.cred.saldo} créditos parados · vencem em ${c.cred.venc} (${R(c.cred.saldo*CRED)} de valor percebido)`,b:'Reservar horários',fn:`lembrarCred(${c.id})`,who:['dono','cons']});
+ });
+ const hum=S.conversas.filter(c=>c.modo=='humano'&&c.unread&&C(c.cid).est!='lead');
+ if(hum.length)L.push({cls:'b-blu',c:{nome:`${hum.length} conversa(s) esperando humano`},v:900,t:'WhatsApp: '+hum.map(h=>C(h.cid).nome).join(', '),b:'Abrir caixa',fn:`location.href='whatsapp.html'`,who:['dono','cons']});
+ if(!S.quorumOk)L.push({cls:'b-yel',c:{nome:'Sábado 9h: 2 de 3 créditos para abrir'},v:200,t:'Fim de semana só abre com quórum de 3 créditos (cobre ~R$ 10/h de energia e climatização)',b:'Convidar alunos',fn:'quorum()',who:['dono','cons']});
+ if(!S.repassePago)L.push({cls:'b-gry',c:{nome:'Repasse quinzenal de 15/12 aos parceiros'},v:500,t:'Custódia Asaas liberada conforme check-ins · revise antes de liberar',b:'Revisar',fn:`location.href='parceiros.html'`,who:['dono']});
+ const rasc=S.posts.filter(p=>p.st=='Rascunho').length;
+ if(rasc)L.push({cls:'b-gry',c:{nome:`${rasc} post(s) esperando sua aprovação`},v:300,t:'Propaganda · fila de aprovação do Instagram',b:'Revisar',fn:`location.href='propaganda.html'`,who:['dono']});
+ S.promos.filter(p=>p.st=='Encerrada').forEach(p=>L.push({cls:'b-gry',c:{nome:`Promoção ${p.cod} encerrada sem análise`},v:250,t:`${p.vendas}/${p.meta} vendas · escreva a conclusão e dê a nota`,b:'Analisar',fn:`location.href='promocoes.html?id=${p.id}'`,who:['dono']}));
+ if(!S.idleSent&&!S.travas.paused)L.push({cls:'b-grn',c:{nome:'Sugestão: horário vale 14h às 16h'},v:1200,t:'Ocupação 28% e meta atrasada · 1 crédito de bônus na 1ª reserva do vale para 12 ex-alunos com consentimento',b:'Aprovar envio',fn:'aprovarIdle()',who:['dono']});
+ return L.sort((a,b)=>b.v-a.v)}
+function actionCards(L){return L.map(a=>`<div class="card act ${a.cls}"><div class="grow"><b>${a.c.id?`<a href="cliente.html?id=${a.c.id}" style="color:inherit">${a.c.nome}</a>`:a.c.nome}</b><div class="mut">${a.t}</div></div><button class="${a.cls=='b-grn'?'g':'p'} sm" onclick="${a.fn}">${a.b}</button></div>`).join('')}
+function ligar(id){const c=C(id);openM(`<h1>Resgate: ${c.nome}</h1><p class="mut">${c.motivo||''} · ${c.plano||''}</p>
+<div class="card"><div class="big">📞 ${c.wa}</div>${credTag(c)}<div class="btnrow"><a class="btn sm" href="whatsapp.html?c=${id}">Abrir WhatsApp</a></div></div>
+<h3>Roteiro sugerido (editável)</h3><div class="card edit" contenteditable="true">1. "Oi ${first(c.nome)}, aqui é do Biohacking Studio. Sentimos sua falta — está tudo bem?"<br>2. Ouvir o motivo sem interromper.<br>3. Lembrar dos créditos que ainda tem e oferecer: horário no vale (mais vaga), congelar 30 dias ou reavaliação gratuita.<br>4. Reservar a próxima sessão ainda na ligação.</div>
+<label>Registrar desfecho</label><div class="btnrow"><button class="g" onclick="desfecho(${id},'salvo')">Aluno salvo</button><button onclick="desfecho(${id},'congelado')">Congelou</button><button onclick="desfecho(${id},'semcontato')">Sem contato</button><button class="r" onclick="desfecho(${id},'cancelou')">Cancelou</button></div>`)}
+function desfecho(id,d){closeM();act({salvo:'Aluno salvo registrado',congelado:'Congelamento registrado (créditos pausados)',semcontato:'Tentativa registrada',cancelou:'Cancelamento registrado · régua win-back iniciada'}[d],()=>{const c=C(id);
+ if(d=='salvo'){c.est='ativo';c.kan='salvo';c.risco=null;c.cancelReq=false;c.dias=0;c.tl.push('Hoje · Resgatado na ligação');if(S.aluno.id==id)S.aluno.cancel=null}
+ if(d=='congelado'){c.est='congelado';c.kan='salvo';c.risco=null;c.cancelReq=false;c.volta='07/01';if(c.cred)c.cred.venc='congelado';c.tl.push('Hoje · Congelou 30 dias')}
+ if(d=='semcontato'){c.tl.push('Hoje · Ligação sem contato')}
+ if(d=='cancelou')cancelar(c,'Contato do gestor')})}
+function cancelar(c,mot){c.est='ex';c.kan='cancelados';c.risco=null;c.cancelReq=false;c.motivoSaida=mot;c.wb='D+30 agendado';c.tl.push('Hoje · Cancelou ('+mot+') · entrou na régua D+30/60/90');S.mes.contratado-=c.valor||0}
+function cobrar(id){const c=C(id);openM(`<h1>Cobrar ${c.nome}</h1><p class="mut">${R(c.valor)} · ${c.motivo}</p>
+<label>Mensagem (editável)</label><textarea>Oi ${first(c.nome)}! O PIX Automático da renovação (${R(c.valor)}) não foi debitado. Para liberar seus 24 créditos do mês, segue o PIX copia e cola abaixo 👇</textarea>
+<div class="card"><b>PIX copia e cola (Asaas)</b><div class="mut" style="word-break:break-all">00020126580014BR.GOV.BCB.PIX0136bhs-${c.id}-asaas520400005303986540${Math.round(c.valor)}.00</div><button class="sm" onclick="toast('Código PIX copiado')">Copiar</button></div>
+<div class="btnrow"><button class="p" onclick="if(confirm('Enviar cobrança PIX de ${R(c.valor)} para ${c.nome}?')){closeM();act('Cobrança PIX enviada no WhatsApp',()=>{const c=C(${id});c.recusado=false;c.motivo='PIX enviado, aguardando';c.risco='amarelo';c.kan='amarelo';c.tl.push('Hoje · PIX copia e cola enviado');addMsg(${id},'op','Segue o PIX copia e cola para liberar seus créditos 👇')})}">Enviar cobrança</button><button class="g" onclick="closeM();act('Pagamento PIX confirmado · 24 créditos liberados',()=>{const c=C(${id});c.est='ativo';c.kan='salvo';c.risco=null;c.recusado=false;c.cred={saldo:24,venc:'07/01'};S.mes.entrou+=c.valor;c.tl.push('Hoje · Pagou via PIX · 24 créditos')})">Já pagou</button></div>`)}
+function avisarPers(id){act('Parceiro avisado · alerta no topo do painel',()=>{const c=C(id);c.dorAvisado=true;c.persAlert=true;c.tl.push('Hoje · Parceiro avisado sobre dor '+c.dor+'/10')})}
+function confirmarAval(id){act('Confirmação enviada com lembrete de 2 h',()=>{const c=C(id);c.confirmado=true;c.tl.push('Hoje · Confirmação enviada');addMsg(id,'bot','Confirmado! Te esperamos '+c.quando+'. 💙')})}
+function lembrarCred(id){act('Aviso de créditos enviado no WhatsApp com horários livres',()=>{const c=C(id);c.credAvisado=true;c.tl.push('Hoje · Avisado: '+c.cred.saldo+' créditos vencem em '+c.cred.venc);addMsg(id,'bot',fill(MOD_WA.W09[1],{nome:first(c.nome),saldo:c.cred.saldo,venc:c.cred.venc}))})}
+function quorum(){if(!confirm('Enviar convite para 18 alunos que costumam treinar sábado?'))return;act('Convite enviado · quórum atingido (3/3) · sábado 9h confirmado',()=>{S.quorumOk=true})}
+function aprovarIdle(){if(!confirm('Disparar oferta de 1 crédito bônus no vale (14h-16h) para 12 ex-alunos com consentimento?'))return;act('Oferta enviada para 12 ex-alunos',()=>{S.idleSent=true})}
+function addMsg(cid,de,t){let cv=S.conversas.find(x=>x.cid==cid);if(!cv){cv={id:++S.nid,cid,modo:'humano',dono:null,unread:0,msgs:[]};S.conversas.unshift(cv)}cv.msgs.push({de,t,h:'agora'});if(de=='cli')cv.unread++}
+function perder(id){openM(`<h1>Marcar como perdido</h1><p class="mut">Motivo obrigatório — é ele que torna a reativação certeira.</p><div class="opt">${['Preço','Horário','Distância','Sem resposta','Outro'].map(m=>`<button onclick="closeM();act('Lead perdido · entra na base de reativação',()=>{const c=C(${id});c.est='perdido';c.motivoPerda='${m}';c.tl.push('Hoje · Perdido: ${m}')})">${m}</button>`).join('')}</div>`)}
+function startWiz(id){localStorage.setItem('bhs_wiz',JSON.stringify({step:1,cid:id,parq:false,an:{},adj:null,dur:'anual',desc:0,pay:'avista'}));location.href='avaliacao.html'}

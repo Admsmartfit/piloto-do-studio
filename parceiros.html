@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Parceiros</title><link rel="stylesheet" href="assets/style.css"></head>
+<body><script src="assets/app.js"></script><script>
+function hoje(p){return S.agenda.filter(a=>a.pid==p.id&&a.st=='presente'&&a.mod!='Avaliação')}
+function calc(p){if(!p.q)return{tot:400,linhas:[['Fixo mensal (RT CREF)','',400]]};const r=SERV[p.tipo].rep,ns=SERV[p.tipo].ns;
+ const h=hoje(p);const extra=h.reduce((a,s)=>a+repasse(s.mod,s.h),0);
+ const linhas=[['Pico 06-09h / 17-21h',p.q.pico,p.q.pico*r[0]],['Padrão (média)',p.q.padrao,p.q.padrao*r[1]],['Vale 09-17h / 21-22h e FDS',p.q.vale,p.q.vale*r[2]],['Taxa de disponibilidade (no-show < 6 h, 50%)',p.q.ns,p.q.ns*ns],['Check-ins de hoje',h.length,extra]];
+ if(p.aval!=null)linhas.push(['Franquia de Avaliações (até 75/mês) · ½ na quinzena',p.aval+' no mês',750+Math.max(0,p.aval-75)*20]);
+ if(p.tipo=='EZbody')linhas.push(['Aulas demonstrativas (R$ 20)',Math.round(S.demos.usadas/2),Math.round(S.demos.usadas/2)*20]);
+ return{tot:linhas.reduce((a,l)=>a+l[2],0),linhas}}
+function liberar(){const tot=S.parceiros.reduce((a,p)=>a+calc(p).tot,0);if(!confirm(`Liberar ${R2(tot)} da custódia Asaas para ${S.parceiros.length} parceiros (PIX PJ)?`))return;act('Repasse quinzenal liberado via split Asaas',()=>S.repassePago=true)}
+boot({id:'parceiros',title:'Parceiros e repasses',desc:'Zero CLT: profissionais PJ do pool aberto usam a infraestrutura e recebem por sessão via split Asaas. O horário de vale paga mais ao parceiro (45%) para incentivar a ocupação fora do pico.',
+view(){const tot=S.parceiros.reduce((a,p)=>a+calc(p).tot,0);
+ return `<div class="grid g2 g4"><div class="card"><div class="mut">Repasse da quinzena (01–15/12)</div><div class="big">${R(tot)}</div><span class="tag ${S.repassePago?'t-grn':'t-yel'}">${S.repassePago?'liberado':'em custódia · paga em 15/12'}</span></div>
+ <div class="card"><div class="mut">Avaliações na franquia</div><div class="big">${PA(4).aval}/75</div><div class="mut">excedente a R$ 20</div></div>
+ <div class="card"><div class="mut">Aulas demonstrativas EZbody</div><div class="big">${S.demos.usadas}/${S.demos.limite}</div><div class="mut">orçamento R$ 600/mês</div></div>
+ <div class="card"><div class="mut">Transferências PIX PJ grátis</div><div class="big">26/30</div><div class="mut">no mês (Asaas)</div></div></div>
+ ${S.role=='dono'&&!S.repassePago?`<div class="btnrow"><button class="p" onclick="liberar()">Liberar repasse quinzenal</button></div>`:''}
+ <h2>Tabela de repasse por sessão</h2><div class="card" style="overflow-x:auto"><table><tr><th>Serviço</th><th>Créditos</th><th>Pico (35%)</th><th>Padrão (40%)</th><th>Vale / FDS (45%)</th><th>No-show &lt; 6 h</th></tr>
+ ${['Musculação','EZbody','Cellu-Erase'].map(k=>{const s=SERV[k];return `<tr><td><b>${s.nome}</b></td><td>${s.cr}</td>${s.rep.map(v=>`<td>${R2(v)}</td>`).join('')}<td>${R2(s.ns)}</td></tr>`}).join('')}
+ <tr><td><b>Avaliação Biohacking</b></td><td>incluso</td><td colspan="4">Franquia de R$ 1.500/mês (até 75) + R$ 20 por excedente</td></tr><tr><td><b>Aula demonstrativa EZbody</b></td><td>cortesia</td><td colspan="4">R$ 20 por aula, pago pelo studio (até 30/mês)</td></tr></table>
+ <p class="mut">Cellu-Erase segue a Lei do Salão-Parceiro: 60% (R$ 24) para a parceira, 40% (R$ 16) para o studio.</p></div>
+ <h2>Pool de parceiros</h2>${S.parceiros.map(p=>{const k=calc(p);return `<details class="card" ${p.id==1?'open':''}><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px"><div class="av" style="background:var(--pri)">${ini(p.nome)}</div><div style="flex:1"><b>${p.nome}</b> <span class="tag">${p.tipo=='Musculação'?'Bio-Force':p.tipo}</span><div class="mut">${p.contrato}</div></div><b>${R2(k.tot)}</b></summary>
+ <table style="margin-top:8px"><tr><th>Item</th><th>Qtd.</th><th>Valor</th></tr>${k.linhas.map(l=>`<tr><td>${l[0]}</td><td>${l[1]}</td><td>${R2(l[2])}</td></tr>`).join('')}</table>
+ <p class="mut">🔐 Acesso pela fechadura biométrica liberado 20 min antes e depois dos blocos com aula confirmada. Sem exclusividade, sem jornada fixa, sem uniforme.</p></details>`}).join('')}
+ <div class="help">Regras: faltas ou cancelamentos com menos de 6 h consomem os créditos do aluno e pagam 50% do honorário ao parceiro (taxa de disponibilidade). Pacotes à vista ficam em subconta de custódia e são liquidados a cada 15 dias conforme os check-ins.</div>`}});
+</script></body></html>

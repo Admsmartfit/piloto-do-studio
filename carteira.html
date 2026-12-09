@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Carteira</title><link rel="stylesheet" href="assets/style.css"></head>
+<body><script src="assets/app.js"></script><script>
+let modo='kanban',filt='todos';
+function moveK(id,k){if(!k)return;if(k=='cancelados'){openM(`<h1>Motivo do cancelamento</h1><p class="mut">Toda saída registra um motivo.</p><div class="opt">${['Financeiro','Falta de tempo','Saúde','Mudança','Resultado'].map(m=>`<button onclick="closeM();act('Movido para Cancelados / Win-back',()=>cancelar(C(${id}),'${m}'))">${m}</button>`).join('')}</div>`);return}
+ if(k=='salvo')return desfecho(id,'salvo');act('Card movido',()=>{const c=C(id);c.kan=k;c.risco=k;c.est='risco'})}
+boot({id:'carteira',title:'Carteira e resgate',desc:'Quem está ativo, em risco ou pronto para crescer de plano. O radar roda todo dia e coloca os cards no Kanban; todo card termina em "Aluno salvo" ou "Cancelados / win-back", com o motivo.',
+view(){
+ const F=[['todos','Todos'],['novo','Onboarding (0-90d)'],['ativo','Ativos'],['risco','Em risco'],['congelado','Congelados'],['ex','Ex-clientes']];
+ let h=`<div class="row"><button class="${modo=='kanban'?'p':''}" onclick="modo='kanban';render()">Kanban de resgate</button><button class="${modo=='lista'?'p':''}" onclick="modo='lista';render()">Lista por estágio</button></div>`;
+ if(modo=='kanban'){
+  const cols=[['amarelo','Atenção inicial','7 a 9 dias sem check-in','t-yel'],['laranja','Ação necessária','14 dias · crédito zerado · pagamento recusado','t-org'],['vermelho','Urgente / resgate','21+ dias ou área de cancelamento','t-red'],['salvo','Aluno salvo','','t-grn'],['cancelados','Cancelados / win-back','régua D+30/60/90','']];
+  h+=`<div class="kan" style="margin-top:12px">${cols.map(([k,l,sub,t])=>{const list=S.clients.filter(c=>c.kan==k).sort((a,b)=>(b.cancelReq?1:0)-(a.cancelReq?1:0));return `<div class="kcol"><h3><span class="tag ${t}">${l}</span> ${list.length}</h3><div class="mut" style="font-size:12px;margin-bottom:6px">${sub}</div>${list.map(c=>`<div class="card ${k=='vermelho'?'b-red':''}">
+  ${k=='vermelho'?'<span class="tag t-red">URGENTE</span>':''}${c.cancelReq?'<span class="tag t-red">abriu cancelamento</span>':''}<a href="cliente.html?id=${c.id}" style="color:inherit"><b>${c.nome}</b></a><div class="mut">${c.motivo||c.motivoSaida||''}${c.wb?' · '+c.wb:''}</div>
+  ${c.auto?`<div class="mut" style="font-size:12px">⚙ Automação que já rodou: ${c.auto}</div>`:''}
+  ${['amarelo','laranja','vermelho'].includes(k)?`<div class="btnrow"><button class="p sm" onclick="${k=='amarelo'?`desfecho(${c.id},'salvo')`:c.recusado?`cobrar(${c.id})`:`ligar(${c.id})`}">${k=='vermelho'?'Ligar agora':k=='laranja'?(c.recusado?'Cobrar':'Iniciar atendimento'):'Voltou a treinar'}</button><select style="min-height:36px;width:auto" onchange="moveK(${c.id},this.value)"><option value="">Mover…</option>${cols.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</select></div>`:''}
+  ${k=='cancelados'?`<div class="btnrow"><a class="btn sm" href="whatsapp.html?c=${c.id}">Convite de volta</a></div>`:''}</div>`).join('')}</div>`}).join('')}</div>`}
+ else{h+=`<div class="pills">${F.map(([k,l])=>`<button class="pill ${filt==k?'on':''}" onclick="filt='${k}';render()">${l} (${S.clients.filter(c=>k=='todos'?['novo','ativo','risco','congelado','ex'].includes(c.est):c.est==k).length})</button>`).join('')}</div>`;
+  const list=S.clients.filter(c=>['novo','ativo','risco','congelado','ex'].includes(c.est)&&(filt=='todos'||c.est==filt));
+  h+=list.map(c=>`<a class="card act mod ${c.risco=='vermelho'?'b-red':c.risco=='laranja'?'b-org':c.risco=='amarelo'?'b-yel':c.est=='ex'?'b-gry':'b-grn'}" href="cliente.html?id=${c.id}"><div class="grow"><b>${c.nome}</b> <span class="tag">${EST_LABEL[c.est]}</span>${c.est=='novo'?`<span class="tag t-blu">NOVO · dia ${c.onb}</span>`:''}${c.est=='congelado'?`<span class="tag">volta ${c.volta}</span>`:''}<div class="mut">${c.prog?PROGS[c.prog]:''} ${c.plano?'· '+c.plano+' · '+R(c.valor)+'/mês':''}</div></div><span>›</span></a>`).join('')}
+ return h}});
+</script></body></html>

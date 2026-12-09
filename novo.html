@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Novo cliente</title><link rel="stylesheet" href="assets/style.css"></head>
+<body><script src="assets/app.js"></script><script>
+const PERFIS=[['emag','Emagrecimento','seca','Horário pico (manhã cedo e noite)'],['firm','Firmeza e tônus / pós-caneta','firm','Qualquer horário'],['dor','Dor, inchaço, lipedema e 50+','vit','Horário vale (10h às 16h)'],['perf','Performance e glúteo','sculpt','Horário pico']];
+let nv={nome:'',wa:'',p:'',orig:'Balcão'};
+function criar(agora){if(!nv.nome||!nv.wa||!nv.p){toast('Preencha nome, WhatsApp e objetivo');return}
+ const ex=S.clients.find(c=>c.wa.replace(/\D/g,'')==nv.wa.replace(/\D/g,''));if(ex){toast('Esse WhatsApp já é de '+ex.nome+': abrindo a ficha (não duplica)');setTimeout(()=>location.href='cliente.html?id='+ex.id,1200);return}
+ const p=PERFIS.find(x=>x[0]==nv.p);const id=++S.nid;
+ S.clients.push({id,nome:nv.nome,wa:nv.wa,est:agora?'visitou':'agendado',origem:nv.orig,perfil:p[1],prog:p[2],valor:5628,quando:'Qua 10h',tl:['Hoje · Cadastrado em 10 s ('+nv.orig+')'],consent:true});
+ if(!agora)S.agenda.push({id:++S.nid,h:16,res:'EZbody 02',cid:id,mod:'Avaliação',st:'agendado'});save();
+ if(agora)startWiz(id);else{toast('Avaliação agendada · confirmação, lembretes e triagem PAR-Q enviados');setTimeout(()=>location.href='funil.html',1200)}}
+boot({id:'novo',title:'Novo cliente em 10 s',desc:'Nome e WhatsApp criam o cliente. O objetivo já aponta o programa e o melhor horário a oferecer.',
+view(){return `<div class="card phone"><label>Nome</label><input value="${esc(nv.nome)}" oninput="nv.nome=this.value" placeholder="Ex.: Beatriz Ramos"><label>WhatsApp</label><input inputmode="tel" value="${esc(nv.wa)}" oninput="nv.wa=this.value" placeholder="(11) 9....">
+<label>Como chegou</label><div class="pills">${['Balcão','Instagram','Indicação','Parceiro'].map(o=>`<button class="pill sm ${nv.orig==o?'on':''}" onclick="nv.orig='${o}';render()">${o}</button>`).join('')}</div>
+<label>Objetivo</label><div class="opt">${PERFIS.map(p=>`<button class="${nv.p==p[0]?'sel':''}" onclick="nv.p='${p[0]}';render()">${p[1]}<span class="mut" style="font-weight:400;font-size:13px">${PROGS[p[2]]} · ${p[3]}</span></button>`).join('')}</div>
+<div class="btnrow"><button onclick="criar(false)">Agendar avaliação demonstrativa</button><button class="p" onclick="criar(true)">Iniciar avaliação agora</button></div></div>`}});
+</script></body></html>

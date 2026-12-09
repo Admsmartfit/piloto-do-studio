@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Biblioteca</title><link rel="stylesheet" href="assets/style.css"></head>
+<body><script src="assets/app.js"></script><script>
+let tab='midia',f='todas';
+function upload(){openM(`<h1>Enviar foto ou vídeo</h1><label>Arquivo</label><input type="file" accept="image/*,video/*" onchange="$('un').value=this.files[0]?this.files[0].name.replace(/\\.\\w+$/,''):''"><label>Nome</label><input id="un" value="Recepção nova"><label><input type="checkbox" id="up"> Aparece pessoa identificável</label><label><input type="checkbox" id="ua"> Tenho a autorização de imagem assinada</label>
+<div class="btnrow"><button class="p" onclick="doUp()">Enviar</button></div>`)}
+function doUp(){const nome=$('un').value||'Mídia',pessoa=$('up').checked,aut=$('ua').checked;closeM();
+ const tags=/recep|espa|sala/i.test(nome)?['espaço']:pessoa?['pessoa','treino']:['geral'];
+ act(`IA sugeriu etiquetas: ${tags.join(', ')} · recortes 1:1, 4:5 e 9:16 gerados`+(pessoa&&!aut?' · BLOQUEADA até anexar autorização':''),()=>S.midia.push({id:++S.nid,nome,g:['azul','verde','laranja','roxo'][S.nid%4],orig:'upload',tags,pessoa,aut,uso:999}))}
+function ver(id){const m=M(id);openM(`<h1>${esc(m.nome)}</h1><div class="media" style="background:${GRAD[m.g]};max-width:260px"></div>
+ <p><span class="tag">${m.orig=='ia'?'gerada por IA':m.orig}</span>${m.pessoa?`<span class="tag ${m.aut?'t-grn':'t-red'}">${m.aut?'autorização anexada':'sem autorização · bloqueada'}</span>`:''}</p>
+ <label>Etiquetas (confirme ou corrija)</label><input id="tg" value="${m.tags.join(', ')}">
+ ${m.cmd?`<label>Comando salvo</label><div class="card mut">${esc(m.cmd)}</div>`:''}
+ <p class="mut">O original nunca é alterado: toda edição gera nova versão ligada a ele. ${m.uso<30?'⚠ Usada há '+m.uso+' dias.':''}</p>
+ <div class="btnrow"><button class="p" onclick="closeM();act('Etiquetas salvas',()=>M(${id}).tags=$('tg').value.split(',').map(s=>s.trim()))">Salvar</button>${m.pessoa&&!m.aut?`<button class="g" onclick="closeM();act('Autorização anexada · mídia liberada',()=>M(${id}).aut=true)">Anexar autorização assinada</button>`:''}<a class="btn" href="pecas.html">Usar em peça</a></div>`)}
+function salvaKit(){const k=S.kit;['studio','cor1','cor2','tom','endereco','whatsapp','instagram','hashtags'].forEach(x=>k[x]=$('k_'+x).value);act('Kit da marca salvo · aplicado em todos os modelos e na IA',()=>{})}
+boot({id:'biblioteca',title:'Biblioteca e Kit da marca',desc:'A Biblioteca é o único lugar de onde sai qualquer imagem ou vídeo. Mídia com pessoa identificável sem autorização de imagem fica bloqueada para publicação.',
+view(){const tabs=`<div class="pills"><button class="pill ${tab=='midia'?'on':''}" onclick="tab='midia';render()">Biblioteca de mídia</button><button class="pill ${tab=='kit'?'on':''}" onclick="tab='kit';render()">Kit da marca</button></div>`;
+ if(tab=='midia'){const blk=S.midia.filter(m=>m.pessoa&&!m.aut);const list=S.midia.filter(m=>f=='todas'||(f=='bloq'&&m.pessoa&&!m.aut)||(f=='ia'&&m.orig=='ia')||(f=='pessoa'&&m.pessoa));
+  return tabs+`<div class="row"><button class="p" onclick="upload()">+ Enviar foto ou vídeo</button>${[['todas','Todas'],['bloq','Bloqueadas ('+blk.length+')'],['ia','Geradas por IA'],['pessoa','Com pessoas']].map(([k,l])=>`<button class="pill sm ${f==k?'on':''}" onclick="f='${k}';render()">${l}</button>`).join('')}</div>
+  ${blk.length?`<div class="card act b-red" style="margin-top:10px"><div class="grow"><b>Tarefa: colher ${blk.length} autorização(ões) de imagem</b><div class="mut">${blk.map(m=>m.nome).join(', ')}</div></div></div>`:''}
+  <div class="grid g2 g5" style="margin-top:10px">${list.map(m=>`<div><button class="media" style="background:${GRAD[m.g]};width:100%;border:0" onclick="ver(${m.id})">${m.pessoa&&!m.aut?'<span class="badge tag t-red">🔒 bloqueada</span>':m.orig=='ia'?'<span class="badge tag t-pur">IA</span>':''}${esc(m.nome)}</button><div>${m.tags.map(t=>`<span class="tag" style="font-size:10px">${t}</span>`).join('')}</div></div>`).join('')}</div>`}
+ const k=S.kit,inp=(id,l,area)=>`<label>${l}</label>${area?`<textarea id="k_${id}">${esc(k[id])}</textarea>`:`<input id="k_${id}" value="${esc(k[id])}">`}`;
+ return tabs+`<div class="grid g2 s1"><div class="card"><h3>Configurado uma vez, aplicado em tudo</h3>${inp('studio','Nome do studio')}<div class="grid g2"><div><label>Cor principal</label><input type="color" id="k_cor1" value="${k.cor1}"></div><div><label>Cor destaque</label><input type="color" id="k_cor2" value="${k.cor2}"></div></div>
+ ${inp('tom','Tom de voz (falamos assim / não falamos)',1)}${inp('endereco','Endereço')}${inp('whatsapp','WhatsApp')}${inp('instagram','@ do Instagram')}${inp('hashtags','Hashtags')}<div class="btnrow"><button class="p" onclick="salvaKit()">Salvar Kit</button></div></div>
+ <div class="card"><h3>Checklist</h3>${[['Logo (claro, escuro e ícone)',k.logos>=3],['Cores e fontes',1],['Tom de voz',k.tom.length>20],['Dados fixos',1],['10 fotos do espaço e equipamentos',k.fotos>=10]].map(([n,ok])=>`<div class="mile"><span class="dot ${ok?'ok':''}">${ok?'✓':''}</span>${n}</div>`).join('')}
+ <h3 style="margin-top:14px">Prévia</h3><div class="ig sq" style="background:linear-gradient(160deg,${k.cor2},${k.cor1});max-width:260px"><span class="lg">${esc(k.studio.toUpperCase())}</span><div style="font-weight:800;font-size:20px">Seu post com o Kit</div><div style="font-size:12px">${esc(k.instagram)} · ${esc(k.whatsapp)}</div></div></div></div>`}});
+</script></body></html>
