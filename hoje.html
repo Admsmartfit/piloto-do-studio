@@ -6,7 +6,7 @@ view(){
  const m=S.mes,pct=Math.min(100,m.entrou/m.meta*100);
  const leads=S.clients.filter(c=>['lead','conversa','agendado','visitou','proposta'].includes(c.est)).length;
  const risco=S.clients.filter(c=>c.est=='risco').length;
- const L=actions().filter(a=>a.who.includes(S.role));
+ const L=actions().filter(a=>a.who.includes(RK()));
  return `<p class="mut">${HOJE_TXT} · você está como <b>${ROLES[S.role]}</b></p>
  ${S.role!='pers'?`<div class="card"><div class="mut">Quanto entrou no mês</div><div class="big">${R(m.entrou)} <span class="mut" style="font-size:16px">de ${R(m.meta)}</span></div>
  <div class="bar" style="margin:8px 0"><i style="width:${pct}%"></i></div>

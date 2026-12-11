@@ -9,10 +9,11 @@ view(){
  const cols=[['lead','Novo'],['conversa','Em conversa'],['agendado','Avaliação agendada'],['visitou','Visitou'],['proposta','Proposta'],['fim','Fechou / Perdido']];
  const all=S.clients.filter(c=>['lead','conversa','agendado','visitou','proposta','perdido'].includes(c.est)||c.fechou);
  return `<div class="row"><a class="btn p" href="novo.html">+ Novo lead em 10 s</a><a class="btn" href="whatsapp.html">Abrir WhatsApp</a><span class="mut">${all.length} contatos no funil</span></div>
+ <div class="card" style="padding:10px"><b>Simular o relógio dos SLAs</b> <span class="mut">fila 15 min · alerta 2 h · mensagem 4 h · ligação 48 h · frio em 7 dias</span><div class="row" style="margin-top:6px">${[[15,'+15 min'],[105,'+2 h'],[120,'+4 h'],[2640,'+48 h'],[7200,'+7 dias']].map(([m,l])=>`<button class="sm" onclick="act('Relógio avançado '+'${l}',()=>{const L=slaAvanca(${m});if(L.length)setTimeout(()=>toast(L.join(' · ')),50)})">${l}</button>`).join('')}</div></div>
  <div class="kan" style="margin-top:12px">${cols.map(([k,l])=>{const list=S.clients.filter(c=>k=='fim'?(c.est=='perdido'||c.fechou):c.est==k);
  return `<div class="kcol"><h3>${l} (${list.length})</h3>${list.map(c=>`<div class="card"><a href="cliente.html?id=${c.id}" style="color:inherit"><b>${c.nome}</b></a>
  <div>${c.origem?`<span class="tag t-blu">${c.origem}${c.promo?' · '+c.promo:''}</span>`:''}${c.perfil?`<span class="tag">${c.perfil}</span>`:''}</div>
- ${k=='lead'?`<div class="mut" style="color:var(--red)">⏱ Responda em até 5 min · há ${c.semResp||0}h</div>`:''}${k=='agendado'?`<div class="mut">📅 ${c.quando||''}</div>`:''}
+ ${k=='lead'?`<div class="mut" style="color:var(--red)">⏱ Responda em até 5 min · há ${fmtMin(c.semRespMin||0)}${(c.semRespMin||0)>=120?' <span class="tag t-red pulse">SLA > 2h</span>':''} · ${c.consultora||'sem dono'}</div>`:''}${k=='agendado'?`<div class="mut">📅 ${c.quando||''}</div>`:''}
  ${c.est=='perdido'?`<span class="tag t-red">Perdido: ${c.motivoPerda}</span>`:''}${c.fechou?`<span class="tag t-grn">Fechou · ${c.plano||''}</span>`:''}
  ${k!='fim'?`<div class="btnrow">${k=='lead'||k=='conversa'?`<a class="btn sm" href="whatsapp.html?c=${c.id}">WhatsApp</a>`:''}<button class="p sm" onclick="avancar(${c.id})">${k=='visitou'||k=='proposta'?'Fazer proposta':k=='agendado'?'Check-in':'Avançar'}</button><button class="sm" onclick="perder(${c.id})">Perdido</button></div>`:''}</div>`).join('')}</div>`}).join('')}</div>`}});
 </script></body></html>

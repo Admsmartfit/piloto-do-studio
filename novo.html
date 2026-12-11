@@ -2,16 +2,39 @@
 <html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Novo cliente</title><link rel="stylesheet" href="assets/style.css"></head>
 <body><script src="assets/app.js"></script><script>
 const PERFIS=[['emag','Emagrecimento','seca','Horário pico (manhã cedo e noite)'],['firm','Firmeza e tônus / pós-caneta','firm','Qualquer horário'],['dor','Dor, inchaço, lipedema e 50+','vit','Horário vale (10h às 16h)'],['perf','Performance e glúteo','sculpt','Horário pico']];
-let nv={nome:'',wa:'',p:'',orig:'Balcão'};
-function criar(agora){if(!nv.nome||!nv.wa||!nv.p){toast('Preencha nome, WhatsApp e objetivo');return}
- const ex=S.clients.find(c=>c.wa.replace(/\D/g,'')==nv.wa.replace(/\D/g,''));if(ex){toast('Esse WhatsApp já é de '+ex.nome+': abrindo a ficha (não duplica)');setTimeout(()=>location.href='cliente.html?id='+ex.id,1200);return}
- const p=PERFIS.find(x=>x[0]==nv.p);const id=++S.nid;
- S.clients.push({id,nome:nv.nome,wa:nv.wa,est:agora?'visitou':'agendado',origem:nv.orig,perfil:p[1],prog:p[2],valor:5628,quando:'Qua 10h',tl:['Hoje · Cadastrado em 10 s ('+nv.orig+')'],consent:true});
- if(!agora){const sl=S.slots.find(s=>s.mod=='Avaliação'&&absH(s.date,s.h)>NOW_H&&stSlot(s)=='active');if(sl){reservar(id,sl.id,'avaliacao');C(id).quando=dlabel(sl.date)+' '+hfmt(sl.h)}}save();
- if(agora)startWiz(id);else{toast('Avaliação agendada · confirmação, lembretes e triagem PAR-Q enviados');setTimeout(()=>location.href='funil.html',1200)}}
-boot({id:'novo',title:'Novo cliente em 10 s',desc:'Nome e WhatsApp criam o cliente. O objetivo já aponta o programa e o melhor horário a oferecer.',
-view(){return `<div class="card phone"><label>Nome</label><input value="${esc(nv.nome)}" oninput="nv.nome=this.value" placeholder="Ex.: Beatriz Ramos"><label>WhatsApp</label><input inputmode="tel" value="${esc(nv.wa)}" oninput="nv.wa=this.value" placeholder="(11) 9....">
-<label>Como chegou</label><div class="pills">${['Balcão','Instagram','Indicação','Parceiro'].map(o=>`<button class="pill sm ${nv.orig==o?'on':''}" onclick="nv.orig='${o}';render()">${o}</button>`).join('')}</div>
-<label>Objetivo</label><div class="opt">${PERFIS.map(p=>`<button class="${nv.p==p[0]?'sel':''}" onclick="nv.p='${p[0]}';render()">${p[1]}<span class="mut" style="font-weight:400;font-size:13px">${PROGS[p[2]]} · ${p[3]}</span></button>`).join('')}</div>
-<div class="btnrow"><button onclick="criar(false)">Agendar avaliação demonstrativa</button><button class="p" onclick="criar(true)">Iniciar avaliação agora</button></div></div>`}});
+const ORIG=['Balcão','Instagram','Indicação de aluno','Médico prescritor (Ozempic/Mounjaro)','Nutricionista parceira','Clínica estética','Personal sublocador'];
+let nv={nome:'',wa:'',sexo:'',cpf:'',p:'',orig:'Balcão',dupla:false,d:{nome:'',wa:'',sexo:''},ind:''};
+const SX=[['F','♀ Feminino'],['M','♂ Masculino'],['N','Prefiro não informar']];
+const sexoBtns=(obj,path)=>`<div class="pills">${SX.map(([k,l])=>`<button class="pill sm ${obj.sexo==k?'on':''}" onclick="${path}.sexo='${k}';render()">${l}</button>`).join('')}</div>`;
+function valida(){if(!nv.nome||!nv.wa||!nv.p||!nv.sexo){toast('Preencha nome, WhatsApp, sexo e objetivo');return false}
+ if(nv.dupla&&(!nv.d.nome||!nv.d.wa||!nv.d.sexo)){toast('Preencha nome, WhatsApp e sexo do acompanhante');return false}
+ const dig=x=>x.replace(/\D/g,'');for(const w of [nv.wa,nv.dupla?nv.d.wa:null].filter(Boolean)){const ex=S.clients.find(c=>dig(c.wa)==dig(w));if(ex){toast('Esse WhatsApp já é de '+ex.nome+': abrindo a ficha (não duplica)');setTimeout(()=>location.href='cliente.html?id='+ex.id,1200);return false}}return true}
+function cria(){const p=PERFIS.find(x=>x[0]==nv.p);const mk=(o,extra)=>{const id=++S.nid;S.clients.push(Object.assign({id,nome:o.nome,wa:o.wa,sexo:o.sexo,cpf:o.cpf||'',est:'lead',origem:nv.orig,perfil:PROGS[p[2]],prog:p[2],valor:3360,semRespMin:0,respondido:true,consultora:'Júlia',tl:['Hoje · Cadastrado em 10 s ('+nv.orig+')'],consent:true},extra||{}));S.consentLogs.push({id:++S.nid,cid:id,tipo:'LGPD',ok:true,date:HOJE});return C(id)};
+ const ind=nv.orig=='Indicação de aluno'?S.aluno.id:null;
+ const a=mk(nv,{indicadoPorId:ind});let b=null;if(nv.dupla){b=mk(nv.d,{indicadoPorId:ind});a.duplaId=b.id;b.duplaId=a.id;a.tl.push('Hoje · Passe em Dupla com '+b.nome);b.tl.push('Hoje · Passe em Dupla com '+a.nome)}return [a,b].filter(Boolean)}
+function agendaAval(cs){const L=S.slots.filter(s=>s.mod=='Avaliação'&&absH(s.date,s.h)>NOW_H+1&&stSlot(s)=='active');const out=[];
+ cs.forEach((c,i)=>{const s=L.find(x=>!out.includes(x)&&(!out.length||x.date==out[0].date))||L.find(x=>!out.includes(x));if(s){reservar(c.id,s.id,'start_aval');c.est='agendado';evento(c,'lead','agendado','Pacote Start');c.quando=dlabel(s.date)+' '+hfmt(s.h);out.push(s)}});return out}
+function vender(){if(!valida())return;const n=nv.dupla?2:1,val=START.preco*n;
+ const fake={id:-1,cpf:nv.cpf},e=startDisponivel(fake);if(e){toast(e);return}
+ if(nv.dupla&&nv.d.cpf){const e2=startDisponivel({id:-2,cpf:nv.d.cpf});if(e2){toast('Acompanhante: '+e2);return}}
+ openM(`<h1>Pacote Start Biohacking${n>1?' · Passe em Dupla':''}</h1><div class="card"><div class="big">${R2(val)}</div><div class="mut">PIX · 1 avaliação + 1 EMS leve + 2 Bio-Force · válido ${START.dias} dias · 1 por CPF</div></div>
+ <div class="card" style="background:#F8FAFC"><b>PIX copia e cola (Asaas)</b><div class="mut" style="word-break:break-all">00020126580014BR.GOV.BCB.PIX0136bhs-start-asaas5204000053039865406${val.toFixed(2)}</div></div>
+ <table><tr><td>Split por pacote: estética</td><td>${R2(START.split.estetica)}</td></tr><tr><td>EMS ${S.politicas.tarifaPromoStartEms?'(tarifa promo)':''}</td><td>${R2(S.politicas.tarifaPromoStartEms?START.split.emsPromo:START.split.ems)}</td></tr><tr><td>Bio-Force (2 sessões)</td><td>${R2(START.split.musc)}</td></tr><tr><td><b>Líquido do studio</b> (após Simples 6% e Asaas)</td><td><b>${R2(startLiquido())}</b></td></tr></table>
+ <div class="btnrow"><button class="p" onclick="pagoStart()">PIX recebido · agendar avaliação</button><button onclick="closeM()">Voltar</button></div>`)}
+function pagoStart(){closeM();let cs;act('Pacote Start vendido e avaliação agendada',()=>{cs=cria();cs.forEach(c=>{if(!c.cpf)c.cpf='000.000.'+String(c.id).padStart(3,'0')+'-00';venderStart(c)});const sl=agendaAval(cs);
+  cs.forEach(c=>addMsg(c.id,'bot',`Oi, ${first(c.nome)}! Pacote Start confirmado 💙 Sua avaliação: ${c.quando||'a combinar'}. Válido até ${ddmm(c.startPkg.venceEm)}.`));notify('cons',cs[0].id,'Pacote Start vendido',cs.map(c=>c.nome).join(' + ')+' · '+(cs[0].quando||''),'funil.html')});
+ setTimeout(()=>location.href='funil.html',1200)}
+function agora(){if(!valida())return;let cs;act('Cadastrado · avaliação iniciada',()=>{cs=cria();cs.forEach(c=>{c.est='visitou'})});startWiz(cs[0].id)}
+function experimental(){if(!valida())return;act('Aula experimental grátis agendada',()=>{const cs=cria();agendaAval(cs)});setTimeout(()=>location.href='funil.html',1200)}
+boot({id:'novo',title:'Novo cliente em 10 s',desc:'Nome, WhatsApp e sexo em 1 toque criam o cliente. No EZbody a entrada é o Pacote Start Biohacking (R$ 59,90 no PIX).',
+view(){const tec=S.modo=='tec';
+ return `<div class="card phone"><label>Nome</label><input value="${esc(nv.nome)}" oninput="nv.nome=this.value" placeholder="Ex.: Beatriz Ramos"><label>WhatsApp</label><input inputmode="tel" value="${esc(nv.wa)}" oninput="nv.wa=this.value" placeholder="(11) 9....">
+ <label>Sexo</label>${sexoBtns(nv,'nv')}
+ ${tec?`<label>CPF (1 Pacote Start por CPF)</label><input inputmode="numeric" value="${esc(nv.cpf)}" oninput="nv.cpf=this.value" placeholder="000.000.000-00">`:''}
+ <label>Como chegou</label><select onchange="nv.orig=this.value;render()">${ORIG.map(o=>`<option ${nv.orig==o?'selected':''}>${o}</option>`).join('')}</select>${nv.orig=='Indicação de aluno'?`<p class="mut">Indicação de ${C(S.aluno.id).nome}: o prêmio só libera quando o indicado pagar um plano.</p>`:''}
+ <label>Objetivo</label><div class="opt">${PERFIS.map(p=>`<button class="${nv.p==p[0]?'sel':''}" onclick="nv.p='${p[0]}';render()">${p[1]}<span class="mut" style="font-weight:400;font-size:13px">${PROGS[p[2]]} · ${p[3]}</span></button>`).join('')}</div>
+ <label class="sw" style="color:var(--tx)"><input type="checkbox" ${nv.dupla?'checked':''} onchange="nv.dupla=this.checked;render()"><span><b>👥 Traga um amigo / casal (Passe em Dupla)</b><br><span class="mut" style="font-weight:400">Cria 2 contatos vinculados. A dupla pode treinar junta nas 2 máquinas EZbody.</span></span></label>
+ ${nv.dupla?`<div class="card" style="background:#F8FAFC"><label>Nome do acompanhante</label><input value="${esc(nv.d.nome)}" oninput="nv.d.nome=this.value"><label>WhatsApp</label><input value="${esc(nv.d.wa)}" oninput="nv.d.wa=this.value"><label>Sexo</label>${sexoBtns(nv.d,'nv.d')}${tec?`<label>CPF</label><input value="${esc(nv.d.cpf||'')}" oninput="nv.d.cpf=this.value">`:''}</div>`:''}
+ <div class="btnrow">${tec?`<button class="p" onclick="vender()">Vender Pacote Start (PIX ${R2(START.preco*(nv.dupla?2:1))}) + agendar</button>`:`<button class="p" onclick="experimental()">Agendar aula experimental grátis</button>`}<button onclick="agora()">Iniciar avaliação agora</button></div>
+ ${tec?`<p class="mut">Restam ${vagasStart()} horários de avaliação nos próximos 7 dias.</p>`:''}</div>`}});
 </script></body></html>

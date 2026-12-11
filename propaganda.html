@@ -6,6 +6,8 @@ const stTag={Rascunho:'',Aprovado:'t-blu',Agendado:'t-blu',Publicando:'t-yel',Pu
 function mini(p){const m=M(p.midia)||{g:'azul'};return `<div class="ig ${p.modelo&&/P03|P04|D09|D12/.test(p.modelo)?'st':''}" style="background:${GRAD[m.g]};min-height:0;max-width:240px"><span class="lg">${esc(S.kit.studio.toUpperCase())}</span>${m.orig=='ia'?'<span class="ia">Feito com IA</span>':''}<div style="font-weight:800;font-size:18px">${esc(p.titulo)}</div>${p.promo?`<div style="font-size:12px">código ${p.promo}</div>`:''}</div>`}
 function post(id){const p=S.posts.find(x=>x.id==id),m=M(p.midia)||{};const blk=m.pessoa&&!m.aut;
  openM(`<div class="row"><h1 style="flex:1">${esc(p.titulo)}</h1><span class="tag ${stTag[p.st]}">${p.st}</span></div><p class="mut">${p.tipo}${p.pilar?' · pilar '+p.pilar:''}${p.promo?' · Promoção '+p.promo:''} · modelo ${p.modelo} · ${DIAS[(p.dia+7)%7]||''} ${p.hora}</p>
+ ${p.tipo=='Divulgação'&&temPrecoPrazo(p.leg)?`<div class="card act b-yel"><div class="grow"><b>Divulgação com preço ou prazo</b><div class="mut">Posts de Divulgação não levam preço nem prazo. Converta em Promoção.</div></div><a class="btn sm" href="promocoes.html">Converter em Promoção</a></div>`:''}
+ ${!['Publicado','Descartado'].includes(p.st)?`<label>Dia</label><select onchange="mudaDia(${id},+this.value)">${DIAS.map((d,i)=>`<option value="${i}" ${p.dia==i?'selected':''}>${d}</option>`).join('')}</select>`:''}
  <div class="grid g2 s1"><div>${mini(p)}</div><div><label>Legenda (${p.leg.length}/2200)</label><textarea id="lg" style="min-height:140px">${esc(p.leg)}</textarea>
  ${blk?'<div class="card act b-red"><div class="grow"><b>Mídia bloqueada</b><div class="mut">Pessoa identificável sem autorização de imagem.</div><a href="biblioteca.html">Resolver na Biblioteca</a></div></div>':''}
  ${p.metr?`<div class="card"><b>Métricas</b><div class="mut">Alcance ${p.metr.alc} · Engajamento ${p.metr.eng} · Seguidores +${p.metr.seg} · Conversas ${p.metr.conv}</div></div>`:''}
@@ -17,6 +19,7 @@ function post(id){const p=S.posts.find(x=>x.id==id),m=M(p.midia)||{};const blk=m
  ${p.st=='Falhou'?`<button class="p" ${(p.tent||1)>=3?'disabled':''} onclick="publicar(${id})">Nova tentativa</button><button onclick="mudar(${id},'Rascunho')">Corrigir (volta a rascunho)</button>`:''}
  ${p.st=='Manual pendente'?`<button class="sm" onclick="toast('Arquivo baixado para o celular')">Baixar arquivo</button><button class="p" onclick="mudar(${id},'Publicado')">Já publiquei</button>`:''}
  ${p.st=='Publicado'?`<button onclick="dup(${id})">Repetir na próxima semana</button>`:''}</div>`)}
+function mudaDia(id,d){const p=S.posts.find(x=>x.id==id);const k=pilarConflito(d,p.pilar,id);if(k&&!confirm(`"${k.titulo}" também é do pilar ${p.pilar} e fica colado neste dia. Nenhum pilar deve aparecer duas vezes seguidas. Mover mesmo assim?`))return;closeM();act('Post movido para '+DIAS[d],()=>{p.dia=d})}
 function salvaLeg(id){const v=$('lg').value;if(v.length>2200){toast('Legenda acima de 2.200 caracteres');return}closeM();act('Texto salvo · post voltou para Rascunho',()=>{const p=S.posts.find(x=>x.id==id);p.leg=v;p.st='Rascunho'})}
 function mudar(id,st){closeM();act('Post: '+st,()=>{const p=S.posts.find(x=>x.id==id);p.st=st;if(st=='Publicado'&&!p.metr)p.metr={alc:0,eng:0,seg:0,conv:0}})}
 function publicar(id){const p=S.posts.find(x=>x.id==id),m=M(p.midia)||{};closeM();
