@@ -355,6 +355,9 @@ function lockTxt(s){const n=bOf(s.id).length;return n?`🔐 Biometria ativa ${hf
 function fdsPendentes(){const m={};S.bookings.filter(b=>b.status=='quorum_wait').forEach(b=>{const s=SL(b.slotId);m[s.date+'|'+s.h]=[s.date,s.h]});return Object.values(m)}
 
 let S=JSON.parse(localStorage.getItem(KEY)||'null')||seed();
+(function migra(){const d=seed();for(const k in d)if(S[k]===undefined)S[k]=d[k];S.politicas={...d.politicas,...S.politicas};if(!Array.isArray(S.flags))S.flags=d.flags;
+ d.clients.forEach(dc=>{const c=S.clients.find(x=>x.id==dc.id);if(!c)S.clients.push(dc);else for(const k in dc)if(c[k]===undefined)c[k]=dc[k]});
+ S.clients.forEach(c=>{if(c.sexo===undefined)c.sexo='';if(!c.tl)c.tl=[]})})();
 // ---------------- UX: toast / desfazer / modal ----------------
 let tT;
 function toast(msg,undo){const t=$('toast');$('tmsg').textContent=msg;$('tund').style.display=undo?'':'none';$('tund').onclick=()=>{undo();t.style.display='none'};t.style.display='flex';clearTimeout(tT);tT=setTimeout(()=>t.style.display='none',5000)}
@@ -396,7 +399,7 @@ function shell(inner){
  const it=navItem(PAGE.id);const warn=it&&!it[4].includes(S.role)?`<div class="help">Esta tela é do perfil <b>${it[4].map(r=>ROLES[r]).join(', ')}</b>. Você está vendo como ${ROLES[S.role]}.</div>`:'';
  return topbar()+`<div class="wrap">${side}<main><div class="crumb">${groupOf(PAGE.id)} › ${PAGE.title}</div>${SUBP[PAGE.id]?`<nav class="subp" aria-label="Subtelas">${SUBP[PAGE.id].map(([k,l,h])=>`<a href="${h}" class="${PAGE.id==k?'on':''}">${l}</a>`).join('')}</nav>`:''}<h1>${PAGE.title}</h1>${PAGE.desc?`<p class="desc">${PAGE.desc}</p>`:''}${warn}${inner}</main></div>${bot}`}
 let PAGE={};
-function render(){const html=PAGE.view();$('root').innerHTML=PAGE.raw?html:shell(html);if(PAGE.after)PAGE.after()}
+function render(){let html;try{html=PAGE.view()}catch(e){console.error(e);html=`<div class="card" style="border-left:4px solid #DC2626"><h3>Esta tela encontrou um erro</h3><p class="mut">${esc(e.message)}</p><div class="btnrow"><button onclick="localStorage.removeItem('bhs_wiz');location.reload()">Recarregar</button><button class="p" onclick="resetAll()">↺ Restaurar dados de demonstração</button></div></div>`}$('root').innerHTML=PAGE.raw?html:shell(html);if(PAGE.after)PAGE.after()}
 function adaptaModo(){const tec=(S.modo||'tec')=='tec',p2=MOD_IMG.find(x=>x[0]=='P02');p2[1]=tec?'Pacote Start Biohacking (R$ 59,90)':'Aula experimental grátis';p2[3]=tec?'Captar novos alunos (entrada paga)':'Captar novos alunos';
  MOD_TXT.L05=tec?['Pacote Start','Pacote Start Biohacking: avaliação + 1 EMS + 2 musculação por R$ 59,90 até {fim}. Só {vagas} vagas. Garanta: {link}']:['Experimental','Aula experimental grátis até {fim}. Só {vagas} vagas. Agende: {link}'];
  (S.customModels||[]).forEach(m=>{if(!MOD_IMG.some(x=>x[0]==m[0]))MOD_IMG.push(m)})}
@@ -492,4 +495,4 @@ function reativar(id){const c=C(id);act('Plano reativado',()=>{evento(c,'ex','no
  else{c.adapt=0;c.tl.push('Hoje · Reativou · adaptação reiniciada (3 sessões)')}})}
 function addMsg(cid,de,t){let cv=S.conversas.find(x=>x.cid==cid);if(!cv){cv={id:++S.nid,cid,modo:'humano',dono:null,unread:0,msgs:[]};S.conversas.unshift(cv)}cv.msgs.push({de,t,h:'agora'});if(de=='cli')cv.unread++}
 function perder(id){openM(`<h1>Marcar como perdido</h1><p class="mut">Motivo obrigatório — é ele que torna a reativação certeira.</p><div class="opt">${['Preço','Horário','Distância','Sem resposta','Outro'].map(m=>`<button onclick="closeM();act('Lead perdido · entra na base de reativação',()=>{const c=C(${id});c.est='perdido';c.motivoPerda='${m}';c.tl.push('Hoje · Perdido: ${m}')})">${m}</button>`).join('')}</div>`)}
-function startWiz(id){localStorage.setItem('bhs_wiz',JSON.stringify({step:1,cid:id,parq:false,an:{},adj:null,dur:'anual',desc:0,pay:'avista'}));location.href='avaliacao.html'}
+function startWiz(id){localStorage.setItem('bhs_wiz',JSON.stringify({step:1,cid:id,parq:false,pq:{},sexo:(C(id)||{}).sexo||'',bonus:'cashback',cat:[],an:{},adj:null,dur:'anual',desc:0,pay:'avista'}));location.href='avaliacao.html'}

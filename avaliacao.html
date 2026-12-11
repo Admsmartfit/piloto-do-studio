@@ -2,6 +2,7 @@
 <html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Avaliação</title><link rel="stylesheet" href="assets/style.css"></head>
 <body><script src="assets/app.js"></script><script>
 let W=JSON.parse(localStorage.getItem('bhs_wiz')||'null');
+if(W){if(!C(W.cid))W=null;else W={pq:{},sexo:C(W.cid).sexo||'',bonus:'cashback',cat:[],an:{},desc:0,pay:'avista',dur:'anual',...W}}
 const sw=()=>{localStorage.setItem('bhs_wiz',JSON.stringify(W));render()};
 function matriz(an){if(/Lipedema|50\+|Dor crônica/.test(an.clin||'')||an.ret=='Alta')return{prog:'vit',prot:'edema'};
  if(/Flacidez/.test(an.queixa||''))return{prog:'firm',prot:'fibra'};
