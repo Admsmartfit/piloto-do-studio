@@ -3,16 +3,20 @@
 // Modelo: créditos (Bio-Credits) · cobrança só PIX (Asaas) · parceiros PJ por sessão
 // Estado compartilhado entre todas as páginas via localStorage
 // =====================================================================
-const KEY='bhs_piloto_v3';
+const KEY='bhs_piloto_v4';
+const HOJE='2026-12-08'; // data simulada (terça)
 const NOW_H=10.5; // relógio simulado: terça 08/12, 10h30
 const HOJE_TXT='terça, 08 dez';
 const CRED=15; // 1 crédito avulso = R$ 15
 // Serviços: créditos, capacidade/h, duração, repasse ao parceiro [pico 35%, padrão 40%, vale/FDS 45%], taxa de disponibilidade (no-show < 6 h)
 const SERV={
- 'EZbody':{nome:'EZbody (EMS)',cr:4,cap:2,dur:'40 min + 20 min de ritual',rep:[21,24,27],ns:12},
- 'Musculação':{nome:'Bio-Force (musculação)',cr:1,cap:10,dur:'60 min em fluxo circular',rep:[5.25,6,6.75],ns:3},
- 'Cellu-Erase':{nome:'Cellu-Erase (eletrolipólise)',cr:3,cap:2,dur:'80 min (40 aparelho + 40 bike)',rep:[24,24,24],ns:12},
- 'Avaliação':{nome:'Avaliação Biohacking',cr:0,cap:1,dur:'40 min',rep:[0,0,0],ns:0}};
+ 'EZbody':{nome:'EZbody (EMS)',cr:4,avulso:60,cap:2,durMin:60,dur:'40 min + 20 min de ritual',rep:[21,24,27],ns:12},
+ 'Musculação':{nome:'Bio-Force (musculação)',cr:1,avulso:15,cap:10,durMin:60,dur:'60 min em fluxo circular',rep:[5.25,6,6.75],ns:3},
+ 'Cellu-Erase':{nome:'Cellu-Erase (eletrolipólise)',cr:3,avulso:40,cap:2,durMin:80,dur:'80 min (40 aparelho + 40 bike)',rep:[24,24,24],ns:12},
+ 'Avaliação':{nome:'Avaliação Biohacking',cr:0,avulso:20,cap:1,durMin:40,dur:'40 min + demo EZbody',rep:[0,0,0],ns:0}};
+const RECURSOS=['EZbody 01','EZbody 02','Salão Bio-Force','Cellu-Erase','Sala de Avaliação'];
+const MODS={'EZbody 01':'EZbody','EZbody 02':'EZbody','Salão Bio-Force':'Musculação','Cellu-Erase':'Cellu-Erase','Sala de Avaliação':'Avaliação'};
+const SNOME=m=>m=='Musculação'?'Bio-Force':m;
 const FAIXA=['Pico (35%)','Padrão (40%)','Vale / FDS (45%)'];
 function faixa(h,fds){if(fds)return 2;if((h>=6&&h<9)||(h>=17&&h<21))return 0;return 2} // 06-09/17-21 pico · 09-17/21-22 vale
 function repasse(mod,h,fds){return (SERV[mod]||SERV['Musculação']).rep[faixa(h,fds)]}
@@ -39,11 +43,11 @@ const MOD_IMG=[
 const MOD_TXT={L01:['Dica','{titulo} {dica1} · {dica2} · {dica3}. Quer treinar com acompanhamento? Chama no WhatsApp: {link} {hashtags}'],L02:['Bastidor','Assim começa o dia aqui no {studio}, das 6h às 22h. Vem conhecer: {endereco} {hashtags}'],L03:['Depoimento','“{frase}” — {nome}, aluno há {tempo}. Sua história começa com uma avaliação: {link}'],L04:['Oferta','{oferta}: de {preco_de} por {preco_por} até {fim}. Garanta pelo WhatsApp com o código {codigo}: {link}'],L05:['Demonstrativa','Aula demonstrativa de EZbody grátis até {fim}. Só {vagas} vagas. Agende: {link}'],L06:['Último dia','Último dia de {oferta}! Depois de hoje volta ao preço normal. {link}'],L07:['Traga um amigo','Treinar junto é melhor. Indique um amigo e os dois ganham {brinde}. Até {fim}: {link}']};
 const MOD_WA={W01:['Mensagem pronta do link','Oi! Quero saber da oferta {codigo}.'],W02:['Primeira resposta (perfis)','Oi, {nome}! Aqui é do {studio} 💙 Qual é o seu objetivo principal?\n1) Emagrecer\n2) Firmeza e tônus\n3) Dor, inchaço ou 50+\n4) Performance e definição'],W03:['Convite para avaliação','{nome}, tenho horário para sua Avaliação Biohacking com aula demonstrativa de EZbody em {dia} às {hora}. Posso confirmar?'],W04:['Lembrete da avaliação','Oi, {nome}! Amanhã às {hora} é sua avaliação. Venha com roupa confortável e garrafa de água. Endereço: {endereco}'],W05:['Proposta pós-avaliação','{nome}, gostou da sessão? O plano {plano} sai por {preco_por}/mês no PIX até {fim}. Quer garantir?'],W06:['Oferta para a base','Oi, {nome}! {oferta} só até {fim}. Responda QUERO para garantir. Para não receber mais, responda SAIR.'],W07:['Reativação','{nome}, sentimos sua falta no {studio}! Para voltar, preparamos {oferta} até {fim}. Responda SAIR para não receber.'],W08:['Follow-up de lead parado','Oi, {nome}! Ainda posso te ajudar a começar? Tenho horários essa semana, das 6h às 22h.'],W09:['Créditos vencendo','Oi, {nome}! Você tem {saldo} créditos que vencem em {venc}. Quer que eu reserve seus horários desta semana?']};
 
-function seed(){return{
+function seed(){const st={
  role:'dono',
  mes:{n:6,entrou:15900,meta:39592,prev:40350,contratado:38900,inad:2.1,ativos:130},
  travas:{maxDesc:10,auto:false,paused:false,pisoCred:11.00},
- idleSent:false,quorumOk:false,repassePago:false,nid:300,ig:{conectado:true,limite:25,usados:3},waApi:'oficial',modo:'tec',freq:{feed:3,stories:5},
+ idleSent:false,repassePago:false,nid:300,ig:{conectado:true,limite:25,usados:3},waApi:'oficial',modo:'tec',freq:{feed:3,stories:5},
  aluno:{id:11,cargas:{'Leg press':[60,65,70,72],'Cadeira extensora':[25,27,30,30],'Remada baixa':[30,32,32,35]},pontos:340,ind:2,booked:[],cancel:null,mod:'EZbody'},
  kit:{studio:'Biohacking Studio',cor1:'#2563EB',cor2:'#0EA5E9',tom:'Falamos assim: direto, baseado em dados, respeitando o pouco tempo de quem nos procura.\nNão falamos: "milagre", "sem esforço", "corpo perfeito".',endereco:'Rua das Palmeiras, 120 · Moema',whatsapp:'(11) 99999-0000',instagram:'@biohackingstudio',hashtags:'#ezbody #biohacking #moema',logos:3,fotos:10},
  parceiros:[
@@ -52,27 +56,38 @@ function seed(){return{
   {id:3,nome:'Diego Lopes',tipo:'Musculação',contrato:'PJ · cessão de infraestrutura',q:{pico:190,padrao:80,vale:150,ns:6}},
   {id:4,nome:'Bianca Reis',tipo:'Cellu-Erase',contrato:'Salão-Parceiro 60% + franquia de avaliações R$ 1.500',q:{pico:4,padrao:2,vale:4,ns:0},aval:41},
   {id:5,nome:'Paulo Sena',tipo:'RT',contrato:'Responsável Técnico CREF · R$ 400/mês',q:null}],
- demos:{usadas:17,limite:30},
+ demos:{usadas:17,limite:30,extras:0},
  clients:[
   {id:1,nome:'Ana Souza',wa:'(11) 98811-2034',est:'risco',risco:'vermelho',prog:'seca',prot:'emag',plano:'Anual Âncora',pk:'anual',pay:'auto',valor:299,contrato:3588,dias:22,cred:{saldo:24,venc:'15/12'},motivo:'22 dias sem vir · 24 créditos parados · visitou FAQ de cancelamento',tl:['Mar · Comprou Anual Âncora (PIX Automático)','Nov · Frequência caiu','Há 7 dias · Visitou FAQ de cancelamento'],kan:'vermelho',auto:'Nenhuma (evita mensagem robótica)',consent:true},
-  {id:2,nome:'Bruno Lima',wa:'(11) 97722-4410',est:'risco',risco:'laranja',prog:'seca',prot:'emag',plano:'Mensal Flex',pk:'mensal',pay:'auto',valor:360,contrato:360,dias:5,cred:{saldo:0,venc:'—'},motivo:'PIX Automático não debitado ontem',recusado:true,tl:['Mês 4 · Renovação Mensal Flex','Ontem · PIX Automático não debitado (saldo insuficiente)'],kan:'laranja',auto:'Nova tentativa + PIX copia e cola enviado',consent:true},
+  {id:2,nome:'Bruno Lima',wa:'(11) 97722-4410',est:'risco',risco:'laranja',prog:'seca',prot:'emag',plano:'Trimestral',pk:'tri',pay:'auto',valor:336,contrato:1008,dias:5,pixFalhaH:30,cred:{saldo:0,venc:'—'},motivo:'PIX Automático não debitado há 30 h',recusado:true,tl:['Mês 4 · Renovação Mensal Flex','Há 30 h · PIX Automático não debitado (saldo insuficiente)'],kan:'laranja',auto:'Nova tentativa + PIX copia e cola enviado',consent:true},
   {id:3,nome:'Carla Mendes',wa:'(11) 96655-1290',est:'lead',origem:'Instagram',promo:'FUNDADOR',perfil:'Firmeza e tônus',prog:'firm',valor:3360,semResp:2,tl:['Hoje 08h30 · Chegou pelo link FUNDADOR'],consent:true},
   {id:4,nome:'Mariana Costa',wa:'(11) 95544-8821',est:'novo',onb:3,adapt:1,prog:'vit',prot:'edema',plano:'Semestral',pk:'sem',pay:'avista',valor:298.92,contrato:1793.52,cred:{saldo:20,venc:'05/01'},perfilClin:'Lipedema',dor:8,dorTxt:'Dor tardia nota 8 após Adaptação 1',tl:['Dia 0 · Comprou Semestral à vista no PIX','Dia 1 · Adaptação 1 (Edema 5 Hz)','Dia 3 · Relatou dor 8/10 no WhatsApp D+2'],consent:true},
   {id:5,nome:'Juliana Rocha',wa:'(11) 94433-7781',est:'agendado',origem:'Indicação (Fernanda)',perfil:'Emagrecimento',prog:'seca',valor:3360,quando:'Hoje 16h',tl:['Ontem · Avaliação agendada'],consent:true},
   {id:6,nome:'Pedro Alves',wa:'(11) 93322-9012',est:'proposta',origem:'Clínica parceira (nutrologia)',perfil:'Firmeza e tônus',prog:'firm',valor:3360,tl:['Ontem · Avaliação feita','Ontem · Proposta enviada (régua de 7 dias D+1)'],consent:true},
   {id:7,nome:'Fernanda Dias',wa:'(11) 92211-3345',est:'ativo',prog:'sculpt',prot:'hiper',plano:'Anual Âncora',pk:'anual',pay:'avista',valor:280,contrato:3360,dias:1,cred:{saldo:6,venc:'18/12'},tl:['Abr · Comprou Anual Âncora à vista','Jul · Formatura dia 90'],consent:true},
-  {id:8,nome:'Ricardo Nunes',wa:'(11) 91100-5567',est:'risco',risco:'amarelo',prog:'seca',prot:'emag',plano:'Trimestral',pk:'tri',pay:'auto',valor:336,contrato:1008,dias:8,cred:{saldo:17,venc:'14/12'},motivo:'8 dias sem check-in · 17 créditos vencem em 14/12',tl:['Jul · Comprou Trimestral','Há 8 dias · Último check-in'],kan:'amarelo',auto:'WhatsApp "Sentimos a sua falta!" assinado pelo parceiro',consent:true},
+  {id:8,nome:'Ricardo Nunes',wa:'(11) 91100-5567',est:'risco',risco:'amarelo',prog:'seca',prot:'emag',plano:'Mensal Flex',pk:'mensal',pay:'auto',valor:360,contrato:360,dias:8,cred:{saldo:17,venc:'14/12'},motivo:'8 dias sem check-in · 17 créditos vencem em 14/12',tl:['Nov · Comprou Mensal Flex','Há 8 dias · Último check-in'],kan:'amarelo',auto:'WhatsApp "Sentimos a sua falta!" assinado pelo parceiro',consent:true},
   {id:9,nome:'Helena Prado',wa:'(11) 98877-6655',est:'congelado',prog:'vit',prot:'relax',plano:'Semestral',pk:'sem',pay:'avista',valor:298.92,contrato:1793.52,cred:{saldo:24,venc:'congelado'},volta:'15/12',tl:['Há 12 dias · Congelou 30 dias (viagem) · créditos pausados'],consent:true},
   {id:10,nome:'Marcos Vieira',wa:'(11) 97766-5544',est:'ex',prog:'seca',valor:0,motivoSaida:'Financeiro',wb:'D+60',kan:'cancelados',tl:['Out · Cancelou (financeiro)','D+30 · "Como você está?" enviado','D+60 · Prova social enviada'],consent:true},
-  {id:11,nome:'Patrícia Gomes',wa:'(11) 96543-2109',est:'novo',onb:24,adapt:3,prog:'firm',prot:'fibra',plano:'Trimestral',pk:'tri',pay:'avista',valor:319.20,contrato:957.60,cred:{saldo:14,venc:'22/12'},dias:0,tl:['Dia 0 · Comprou Trimestral à vista no PIX','Semana 2 · 3 adaptações concluídas','Dia 21 · Primeira vitória: -3 cm cintura'],consent:true},
+  {id:11,caneta:true,nome:'Patrícia Gomes',wa:'(11) 96543-2109',est:'novo',onb:24,adapt:3,prog:'firm',prot:'fibra',plano:'Trimestral',pk:'tri',pay:'avista',valor:319.20,contrato:957.60,cred:{saldo:14,venc:'22/12'},dias:0,tl:['Dia 0 · Comprou Trimestral à vista no PIX','Semana 2 · 3 adaptações concluídas','Dia 21 · Primeira vitória: -3 cm cintura'],consent:true},
   {id:12,nome:'Lucas Martins',wa:'(11) 95432-1098',est:'conversa',origem:'Balcão',perfil:'Performance e definição',prog:'sculpt',valor:3360,tl:['Hoje · Entrou pela porta'],consent:true},
  ],
- agenda:[
-  {id:1,h:6,res:'EZbody 01',cid:7,mod:'EZbody',st:'presente',pid:1},{id:2,h:7,res:'EZbody 01',cid:8,mod:'EZbody',st:'falta',pid:1},{id:3,h:8,res:'EZbody 01',cid:2,mod:'EZbody',st:'presente',pid:1},
-  {id:4,h:10,res:'EZbody 01',cid:4,mod:'EZbody',st:'agendado',pid:2},{id:5,h:10,res:'Salão Bio-Force',cid:7,mod:'Musculação',st:'agendado',pid:3},
-  {id:6,h:11,res:'Cellu-Erase',cid:9,mod:'Cellu-Erase',st:'agendado',pid:4},{id:7,h:14,res:'Salão Bio-Force',cid:1,mod:'Musculação',st:'agendado',pid:3},
-  {id:8,h:16,res:'EZbody 02',cid:5,mod:'Avaliação',st:'agendado',pid:4},{id:9,h:18,res:'EZbody 01',cid:11,mod:'EZbody',st:'agendado',pid:1},
-  {id:10,h:19,res:'EZbody 01',cid:7,mod:'EZbody',st:'agendado',pid:1},{id:11,h:20,res:'Salão Bio-Force',cid:11,mod:'Musculação',st:'agendado',pid:3}],
+ templates:[
+  {id:1,pid:1,mod:'EZbody',res:'EZbody 01',weekdays:[1,2,3,4,5],startH:6,endH:11,cap:1,active:true},
+  {id:2,pid:2,mod:'EZbody',res:'EZbody 02',weekdays:[1,2,3,4,5],startH:10,endH:20,cap:1,active:true},
+  {id:3,pid:3,mod:'Musculação',res:'Salão Bio-Force',weekdays:[1,2,3,4,5,6],startH:6,endH:21,cap:10,active:true},
+  {id:4,pid:4,mod:'Cellu-Erase',res:'Cellu-Erase',weekdays:[2,4],startH:10,endH:16,cap:2,active:true},
+  {id:5,pid:4,mod:'Avaliação',res:'Sala de Avaliação',weekdays:[1,2,3,4,5],startH:15,endH:18,cap:1,active:true},
+  {id:6,pid:1,mod:'EZbody',res:'EZbody 01',weekdays:[1,2,3,4,5],startH:17,endH:21,cap:1,active:true}],
+ slots:[],bookings:[],recurrings:[],waitlist:[{id:1,cid:12,mod:'EZbody',weekday:2,h:8,desde:'2026-12-01'},{id:2,cid:6,mod:'EZbody',weekday:4,h:18,desde:'2026-12-03'}],workoutLogs:[
+  {id:1,bookingId:null,cid:11,pid:3,date:'2026-12-04',cargas:{'Leg press':72,'Remada baixa':35},emsInt:null,rpe:7,dor:2,notaAluno:'Senti a lombar no último set do leg press',respInstrutor:''},
+  {id:2,bookingId:null,cid:7,pid:1,date:'2026-12-07',cargas:{},emsInt:65,rpe:8,dor:3,notaAluno:'Intensidade boa, pode subir?',respInstrutor:''}],
+ notifications:[{id:1,toRole:'dono',cid:null,title:'Bem-vindo à v4',msg:'Agenda, aluno e parceiros agora usam os mesmos horários (slots) e reservas.',href:'agenda.html',read:false,h:'agora'}],
+ expenses:[{id:1,desc:'Reposição de shots e café',cat:'Insumos',val:380,date:'2026-12-03',fixa:false},{id:2,desc:'Troca de eletrodos EZbody 02',cat:'Manutenção',val:640,date:'2026-12-05',fixa:false}],
+ consentLogs:[{id:1,cid:11,tipo:'PAR-Q',ok:true,date:'2026-11-14'},{id:2,cid:11,tipo:'LGPD',ok:true,date:'2026-11-14'},{id:3,cid:4,tipo:'Imagem',ok:false,date:'2026-11-30'}],
+ auditLogs:[],
+ fin:{custodiaSaldo:28450,competenciaMes:15900,breakageMes:1420,pixTransfUsadas:26,proLabore:8900,pctLocacaoEquip:20,mesOperacao:6,caixaMes:15900},
+ politicas:{lateCancelHoras:6,taxaDispPct:50,quorumFdsCreditos:3,maxFaltasOnboarding:2,faltasBloqueioAgenda:3,diasBloqueioAgenda:7,janelaFlexDias:14,tetoCativoPicoPct:100,graceHorasPix:48},
+ pid:1,
  conversas:[
   {id:1,cid:3,modo:'humano',dono:null,unread:2,msgs:[{de:'cli',t:'Oi! Quero saber da oferta FUNDADOR.',h:'08:30'},{de:'bot',t:'Oi, Carla! Aqui é do Biohacking Studio 💙 Qual é o seu objetivo principal?\n1) Emagrecer\n2) Firmeza e tônus\n3) Dor, inchaço ou 50+\n4) Performance e definição',h:'08:30'},{de:'cli',t:'2. Trabalho até tarde, só consigo depois das 19h',h:'08:32'},{de:'bot',t:'Entendi! Vou chamar uma consultora para te ajudar 😊',h:'08:32'}]},
   {id:2,cid:5,modo:'bot',dono:'Júlia',unread:0,msgs:[{de:'bot',t:'Oi, Juliana! Sua Avaliação Biohacking está confirmada para hoje às 16h. Endereço: Rua das Palmeiras, 120.',h:'Ontem'},{de:'cli',t:'Obrigada! Vou sim',h:'Ontem'},{de:'bot',t:'Lembrete: hoje às 16h é sua avaliação. Venha com roupa confortável e garrafa de água 💧',h:'08:00'}]},
@@ -115,9 +130,8 @@ function seed(){return{
   {id:1,cod:'FUNDADOR',obj:'Novos alunos',oferta:'Anual Âncora à vista no PIX',plano:'anual',de:299,por:280,inicio:'01/12',fim:'31/12',meta:35,limite:50,custo:2000,st:'Ativa',cliques:412,leads:23,exp:11,vendas:9,receita:30240,publico:'Seguidores + página + clínicas parceiras'},
   {id:2,cod:'PREVENDA',obj:'Novos alunos',oferta:'Trimestral à vista com 1 avaliação extra',plano:'tri',de:336,por:319.2,inicio:'15/10',fim:'15/11',meta:20,limite:0,custo:1200,st:'Analisada',cliques:880,leads:41,exp:19,vendas:14,receita:13406.4,nota:4,conclusao:'Pré-venda via Meta Ads e clínicas parceiras converteu bem; gargalo foi o comparecimento (46%). Repetir com lembrete de 2 h mais forte.',publico:'Seguidores'},
   {id:3,cod:'VOLTA25',obj:'Reativar ex-alunos',oferta:'Semestral à vista + reavaliação',plano:'sem',de:318,por:298.92,inicio:'01/11',fim:'20/11',meta:8,limite:0,custo:300,st:'Encerrada',cliques:96,leads:12,exp:6,vendas:3,receita:5380.56,publico:'38 ex-alunos com consentimento'}]
-}}
+ };buildAgenda(st);return st}
 
-let S=JSON.parse(localStorage.getItem(KEY)||'null')||seed();
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 const $=id=>document.getElementById(id);
 const R=n=>'R$ '+Math.round(n).toLocaleString('pt-BR');
@@ -134,6 +148,124 @@ function fill(t,v){return t.replace(/\{(\w+)\}/g,(m,k)=>v[k]!=null?v[k]:m)}
 function varsBase(extra){const k=S.kit,p=S.promos.find(x=>x.st=='Ativa')||{};return Object.assign({studio:k.studio,endereco:k.endereco,whatsapp:k.whatsapp,instagram:k.instagram,hashtags:k.hashtags,oferta:p.oferta,preco_de:p.de&&R(p.de),preco_por:p.por&&R(p.por),fim:p.fim,codigo:p.cod,link:p.cod?'bhs.link/'+p.cod.toLowerCase():'bhs.link/wa',vagas:9,brinde:'4 créditos extras',plano:p.plano&&PRICE[p.plano][3]},extra||{})}
 function credTag(c){if(!c.cred)return '';const s=c.cred.saldo;return `<span class="tag ${s==0?'t-red':s>=15?'t-yel':'t-grn'}">${s} créditos · vence ${c.cred.venc}</span>`}
 
+// =====================================================================
+// MOTOR DE AGENDA v4 · templates → slots (30 dias) → bookings
+// =====================================================================
+const DSEM=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const dtU=iso=>new Date(iso+'T00:00:00Z');
+const addD=(iso,n)=>{const d=dtU(iso);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const dow=iso=>dtU(iso).getUTCDay();
+const isFds=iso=>dow(iso)==0||dow(iso)==6;
+const ddmm=iso=>iso.slice(8,10)+'/'+iso.slice(5,7);
+const dlabel=iso=>DSEM[dow(iso)]+' '+ddmm(iso);
+const absH=(iso,h)=>(dtU(iso)-dtU(HOJE))/36e5+h; // horas desde hoje 00h
+const hfmt=h=>String(Math.floor(h)).padStart(2,'0')+'h'+(h%1?String(Math.round(h%1*60)).padStart(2,'0'):'');
+const ATIVO=['confirmed','quorum_wait','presente'];
+const BST={confirmed:['Confirmada','t-grn'],quorum_wait:['Aguardando quórum','t-yel'],presente:['Presente','t-blu'],falta:['Falta','t-red'],late_cancel:['Cancelada < 6 h','t-org'],cancelled:['Cancelada','']};
+const SL=id=>S.slots.find(x=>x.id==id);
+const BK=id=>S.bookings.find(x=>x.id==id);
+const bOf=(sid,st)=>(st||S).bookings.filter(b=>b.slotId==sid&&ATIVO.includes(b.status));
+const ocup=(s,st)=>(s.ext||0)+bOf(s.id,st).length;
+function crHora(date,h,st){st=st||S;return st.slots.filter(s=>s.date==date&&s.h==h&&s.status!='cancelled').reduce((t,s)=>t+(s.ext||0)*SERV[s.mod].cr+bOf(s.id,st).reduce((a,b)=>a+b.crCost,0),0)}
+function stSlot(s){if(s.status=='cancelled')return 'cancelled';if(ocup(s)>=s.cap)return 'full';if(isFds(s.date)&&s.mod!='Avaliação'&&crHora(s.date,s.h)<S.politicas.quorumFdsCreditos)return 'quorum_pending';return 'active'}
+const SST={active:['Vagas','t-grn'],full:['Lotado','t-org'],cancelled:['CANCELADO PELO STUDIO','t-red'],quorum_pending:['Aguardando quórum','t-yel']};
+// gera slots concretos de um template (pula dias fechados e duplicados)
+function genSlots(st,t,from,days){from=from||HOJE;days=days||30;let n=0;const step=t.mod=='Cellu-Erase'?2:1,dur=SERV[t.mod].durMin;
+ for(let d=0;d<days;d++){const iso=addD(from,d);if(!t.weekdays.includes(dow(iso)))continue;if((st.fechados||[]).includes(t.pid+'|'+iso))continue;
+  for(let h=t.startH;h+dur/60<=t.endH+0.01;h+=step){if(st.slots.some(s=>s.res==t.res&&s.date==iso&&s.h==h&&s.status!='cancelled'))continue;
+   const seedx=(d*31+h*7+t.id*13)%10,fds=isFds(iso),pico=faixa(h,false)==0;
+   let ext=0;if(!fds&&iso!=HOJE){if(t.cap==1)ext=t.mod=='Avaliação'?(seedx<3?1:0):(pico?(seedx<7?1:0):(seedx<2?1:0));else ext=Math.round(t.cap*(pico?(0.55+seedx/25):(0.1+seedx/30)));ext=Math.min(ext,t.cap)}
+   st.slots.push({id:++st.nid,tplId:t.id,pid:t.pid,date:iso,h,durMin:dur,res:t.res,mod:t.mod,cap:t.cap,ext,status:'active',cancelReason:null});n++}}
+ return n}
+function buildAgenda(st){st.fechados=[];st.nid=1000;st.templates.forEach(t=>genSlots(st,t));
+ const find=(date,h,res)=>st.slots.find(s=>s.date==date&&s.h==h&&s.res==res);
+ const add=(date,h,res,cid,status,type)=>{const s=find(date,h,res);if(!s)return;s.ext=Math.min(s.ext,s.cap-1);
+  st.bookings.push({id:++st.nid,slotId:s.id,cid,recId:null,type:type||(s.mod=='Avaliação'?'avaliacao':'regular'),crCost:SERV[s.mod].cr,repasse:repasse(s.mod,s.h,isFds(date)),status,checklist:{hidratado:false,alimentado:false,area:null},xpAwarded:0,createdAt:'2026-12-05'})};
+ const T=HOJE,QUI='2026-12-10',QUA='2026-12-09',SAB='2026-12-12';
+ // horários cativos (planos Trimestral/Semestral/Anual): pré-alocados em toda a janela gerada
+ const cat=(cid,res,wds,h)=>{const rid=++st.nid,s0=st.slots.find(s=>s.res==res&&s.h==h);st.recurrings.push({id:rid,cid,pid:s0?s0.pid:1,mod:MODS[res],res,weekday:wds[0],h,freq:'weekly',active:true,cativo:true});
+  wds.slice(1).forEach(w=>st.recurrings.push({id:++st.nid,cid,pid:s0?s0.pid:1,mod:MODS[res],res,weekday:w,h,freq:'weekly',active:true,cativo:true}));
+  st.recurrings.filter(r=>r.cid==cid&&r.res==res&&r.h==h).forEach(r=>st.slots.filter(s=>s.res==res&&s.h==h&&dow(s.date)==r.weekday).forEach(s=>{s.ext=0;
+   st.bookings.push({id:++st.nid,slotId:s.id,cid,recId:r.id,type:'recurring',crCost:SERV[s.mod].cr,repasse:repasse(s.mod,s.h,false),status:'confirmed',checklist:{hidratado:false,alimentado:false,area:null},xpAwarded:0,createdAt:'2026-11-20'})}))};
+ cat(7,'EZbody 01',[2,4],6);cat(2,'EZbody 01',[2,4],8);cat(11,'EZbody 01',[2,4],18);cat(4,'EZbody 02',[2,4],10);
+ const setSt=(cid,h,stt)=>{const b=st.bookings.find(b=>b.cid==cid&&st.slots.find(s=>s.id==b.slotId&&s.date==T&&s.h==h));if(b)b.status=stt};
+ st.bookings.forEach(b=>{if(!b.recId)return;const c=st.clients.find(x=>x.id==b.cid),sl=st.slots.find(x=>x.id==b.slotId),v=c.cred&&c.cred.venc,[dd,mm]=(v||'').split('/');if(mm&&sl.date>(+mm>=12?'2026-':'2027-')+mm+'-'+dd)b.prealoc=true});
+ setSt(7,6,'presente');setSt(2,8,'presente');add(T,7,'EZbody 01',8,'falta');add(T,10,'Salão Bio-Force',7,'confirmed');add(T,12,'Cellu-Erase',7,'confirmed');
+ add(T,14,'Salão Bio-Force',1,'confirmed');add(T,16,'Sala de Avaliação',5,'confirmed','avaliacao');
+ add(T,19,'EZbody 01',8,'confirmed');add(T,20,'Salão Bio-Force',11,'confirmed');
+ add(QUI,10,'Salão Bio-Force',11,'confirmed');add(QUA,10,'EZbody 02',6,'confirmed');
+ add(SAB,9,'Salão Bio-Force',7,'quorum_wait');add(SAB,9,'Salão Bio-Force',11,'quorum_wait')}
+// validações de reserva · retorna texto do bloqueio ou ''
+function podeReservar(cid,sid,o){o=o||{};const s=SL(sid),c=C(cid),sv=SERV[s.mod],st=stSlot(s);
+ if(st=='cancelled')return 'Horário cancelado pelo studio';if(st=='full')return 'Horário lotado';
+ if(absH(s.date,s.h)+(o.encaixe?1:0)<NOW_H)return 'Esse horário já passou';
+ if(s.mod=='Avaliação'&&o.type!='avaliacao')return 'Horário exclusivo para Avaliação Biohacking';
+ if(c.bloqAte&&c.bloqAte>HOJE&&!o.encaixe)return 'Agendamento antecipado bloqueado até '+ddmm(c.bloqAte)+' por faltas (só encaixe presencial)';
+ if(o.type!='avaliacao'&&!o.cativo&&!o.encaixe&&c.plano&&!temCativo(c)&&s.date>addD(HOJE,S.politicas.janelaFlexDias))return `${c.plano}: reserva só nos próximos ${S.politicas.janelaFlexDias} dias (horário cativo é dos planos Trimestral, Semestral e Anual)`;
+ const a0=absH(s.date,s.h),a1=a0+s.durMin/60;
+ for(const b of S.bookings.filter(b=>b.cid==cid&&ATIVO.includes(b.status))){const x=SL(b.slotId);if(!x)continue;const b0=absH(x.date,x.h),b1=b0+x.durMin/60;
+  if(x.id==sid)return 'Você já está nesse horário';
+  if(a0<b1&&b0<a1)return 'Conflito com sua reserva de '+SNOME(x.mod)+' em '+dlabel(x.date)+' '+hfmt(x.h)+(x.durMin>60?' ('+x.durMin+' min)':'');
+  if(s.mod=='EZbody'&&x.mod=='EZbody'&&Math.abs(a0-b0)<48)return 'Recuperação de 48 h do EZbody: há sessão em '+dlabel(x.date)+' '+hfmt(x.h)}
+ if(o.cativo&&preAloc(c,s))return '';
+ if(o.extraCr!=null){if(c.cred&&c.cred.saldo-o.extraCr<sv.cr)return 'Créditos insuficientes'}
+ else if(sv.cr&&(!c.cred||c.cred.saldo<sv.cr))return 'Créditos insuficientes ('+(c.cred?c.cred.saldo:0)+' de '+sv.cr+')';
+ return ''}
+// ---------- Horário cativo (Regras 1–4) ----------
+const CATIVO_PK=['tri','sem','anual'];
+function vencISO(c){const v=c.cred&&c.cred.venc;if(!v||!/^\d\d\/\d\d$/.test(v))return addD(HOJE,30);const [d,m]=v.split('/');return (+m>=12?'2026-':'2027-')+m+'-'+d}
+const preAloc=(c,s)=>temCativo(c)&&s.date>vencISO(c);
+const temCativo=c=>!!c&&CATIVO_PK.includes(c.pk)&&!['ex','perdido'].includes(c.est);
+function tetoOk(mod,weekday,h,ignoraCid){if(mod!='EZbody'||faixa(h,false)!=0)return true;const n=S.recurrings.filter(r=>r.active&&r.cativo&&r.mod=='EZbody'&&r.weekday==weekday&&r.h==h&&r.cid!=ignoraCid).length;return (n+1)/2*100<=S.politicas.tetoCativoPicoPct}
+function criarCativo(cid,sid){const s0=SL(sid),wd=dow(s0.date),c=C(cid);const rid=++S.nid;S.recurrings.push({id:rid,cid,pid:s0.pid,mod:s0.mod,res:s0.res,weekday:wd,h:s0.h,freq:'weekly',active:true,cativo:true});
+ const feitos=alocaCativo(S.recurrings[S.recurrings.length-1]);c.tl&&c.tl.push(`Hoje · Horário cativo: ${DSEM[wd]} ${hfmt(s0.h)} ${s0.res} (${feitos} datas pré-alocadas)`);
+ audit(c.nome,'cativo_criado',`${DSEM[wd]} ${hfmt(s0.h)} ${s0.res}`,'');return rid}
+function alocaCativo(r){let n=0;S.slots.filter(s=>s.res==r.res&&s.h==r.h&&dow(s.date)==r.weekday&&absH(s.date,s.h)>NOW_H).forEach(s=>{
+  if(S.bookings.some(b=>b.slotId==s.id&&b.cid==r.cid&&(ATIVO.includes(b.status)||b.liberada)))return;if(podeReservar(r.cid,s.id,{cativo:true}))return;
+  reservar(r.cid,s.id,'recurring',r.id);n++});return n}
+function liberarData(bid){const b=BK(bid),s=SL(b.slotId);const late=cancelarReserva(bid,'aluno');b.liberada=true;
+ if(!late)notify('aluno',b.cid,'Data liberada',`${dlabel(s.date)} ${hfmt(s.h)} liberado. ${b.crCost} créditos de volta; sua série continua nas próximas semanas.`,'aluno.html?t=agendar');
+ avisaEspera(s,late?'encaixe de última hora':'vaga liberada pelo titular');return late}
+function avisaEspera(s,why){const W=S.waitlist.filter(w=>w.mod==s.mod&&w.weekday==dow(s.date)&&Math.abs(w.h-s.h)<=1);
+ W.forEach(w=>{notify('cons',w.cid,'Lista de espera: vaga aberta',`${C(w.cid).nome} aguarda ${DSEM[w.weekday]} ${hfmt(w.h)} · abriu ${s.res} ${dlabel(s.date)} ${hfmt(s.h)} (${why})`,'whatsapp.html?c='+w.cid);addMsg(w.cid,'bot',`Oi, ${first(C(w.cid).nome)}! Abriu vaga de ${SNOME(s.mod)} em ${dlabel(s.date)} às ${hfmt(s.h)}. Quer garantir?`)});return W.length}
+function debitaCiclo(c){let n=0;S.bookings.filter(b=>b.cid==c.id&&b.prealoc&&ATIVO.includes(b.status)&&SL(b.slotId).date<=vencISO(c)).forEach(b=>{b.prealoc=false;c.cred.saldo-=b.crCost;n+=b.crCost});return n}
+function suspenderCativo(c){let n=0;S.recurrings.filter(r=>r.cid==c.id&&r.active&&r.cativo).forEach(r=>{r.active=false;r.suspensa=true;
+  S.bookings.filter(b=>b.recId==r.id&&ATIVO.includes(b.status)&&absH(SL(b.slotId).date,SL(b.slotId).h)>NOW_H+24).forEach(b=>{b.status='cancelled';b.suspensaPix=true;n++;avisaEspera(SL(b.slotId),'inadimplência PIX')})});
+ c.cativoSuspenso=true;c.tl.push(`Hoje · PIX não regularizado em ${S.politicas.graceHorasPix} h: ${n} reservas cativas liberadas para a lista de espera`);
+ notify('aluno',c.id,'Horários fixos suspensos','Seu PIX Automático não foi regularizado. Pague para tentar recuperar seus horários.','aluno.html?t=conta');audit('Sistema','cativo_suspenso',c.nome,n+' reservas liberadas');return n}
+function reativarCativo(c){let n=0;S.recurrings.filter(r=>r.cid==c.id&&r.suspensa).forEach(r=>{r.active=true;r.suspensa=false;n+=alocaCativo(r)});c.cativoSuspenso=false;if(n||c.tl)c.tl.push(`Hoje · Cativos reativados (${n} datas recuperadas; as tomadas pela lista de espera ficam com quem reservou)`);return n}
+function reservar(cid,sid,type,recId){const s=SL(sid),c=C(cid),sv=SERV[s.mod];
+ const b={id:++S.nid,slotId:sid,cid,recId:recId||null,type:type||'regular',crCost:sv.cr,repasse:repasse(s.mod,s.h,isFds(s.date)),status:'confirmed',checklist:{hidratado:false,alimentado:false,area:null},xpAwarded:0,createdAt:HOJE};
+ S.bookings.push(b);if(recId&&preAloc(c,s))b.prealoc=true;else if(sv.cr&&c.cred)c.cred.saldo-=sv.cr;
+ if(c.tl)c.tl.push(`Hoje · Reservou ${SNOME(s.mod)} ${dlabel(s.date)} ${hfmt(s.h)}${sv.cr?' (-'+sv.cr+' cr)':''}`);
+ quorumSync(s.date,s.h);return b}
+function quorumSync(date,h){if(!isFds(date))return;const q=S.politicas.quorumFdsCreditos,cr=crHora(date,h);
+ S.slots.filter(s=>s.date==date&&s.h==h).forEach(s=>bOf(s.id).forEach(b=>{
+  if(cr>=q&&b.status=='quorum_wait'){b.status='confirmed';notify('aluno',b.cid,'Quórum atingido ✅',`${dlabel(date)} ${hfmt(h)} confirmado (${cr}/${q} créditos). Biometria liberada 20 min antes.`,'aluno.html?t=agendar')}
+  else if(cr<q&&b.status=='confirmed')b.status='quorum_wait'}))}
+function cancelarReserva(bid,quem){const b=BK(bid),s=SL(b.slotId),c=C(b.cid),late=absH(s.date,s.h)-NOW_H<S.politicas.lateCancelHoras;
+ if(late){b.status='late_cancel';c.faltasSeq=(c.faltasSeq||0)+1;checaBloqueio(c)}else{b.status='cancelled';if(c.cred&&!b.prealoc)c.cred.saldo+=b.crCost}
+ c.tl&&c.tl.push(`Hoje · ${late?'Cancelou com menos de '+S.politicas.lateCancelHoras+' h (créditos consumidos)':'Cancelou (créditos devolvidos)'}: ${SNOME(s.mod)} ${dlabel(s.date)} ${hfmt(s.h)}`);
+ audit(quem||'aluno',late?'late_cancel':'cancel_booking',`${c.nome} · ${SNOME(s.mod)} ${dlabel(s.date)} ${hfmt(s.h)}`,'');quorumSync(s.date,s.h);return late}
+function checaBloqueio(c){const P=S.politicas;if((c.faltasSeq||0)>=P.faltasBloqueioAgenda){c.bloqAte=addD(HOJE,P.diasBloqueioAgenda);notify('aluno',c.id,'Agendamento antecipado pausado',`Você teve ${c.faltasSeq} faltas/cancelamentos tardios seguidos. Até ${ddmm(c.bloqAte)} só encaixe presencial.`,'aluno.html?t=agendar');notify('cons',c.id,'Aluno bloqueado por faltas',c.nome+' atingiu '+c.faltasSeq+' faltas seguidas','cliente.html?id='+c.id)}
+ if(c.est=='novo'&&(c.faltasSeq||0)>=P.maxFaltasOnboarding&&c.risco!='vermelho'){c.est='risco';c.risco='amarelo';c.kan='amarelo';c.motivo=c.faltasSeq+' faltas no onboarding'}}
+function cancelarSlot(sid,mot,ator){const s=SL(sid);s.status='cancelled';s.cancelReason=mot;const bs=bOf(sid);
+ bs.forEach(b=>{b.status='cancelled';const c=C(b.cid);if(c.cred&&!b.prealoc)c.cred.saldo+=b.crCost;c.tl&&c.tl.push(`Hoje · Horário ${dlabel(s.date)} ${hfmt(s.h)} cancelado pelo studio (${mot}) · ${b.crCost} cr estornados`);
+  notify('aluno',b.cid,'Horário cancelado pelo studio',`${SNOME(s.mod)} ${dlabel(s.date)} ${hfmt(s.h)}: ${mot}. ${b.crCost} créditos estornados. Toque para remarcar.`,'aluno.html?t=agendar')});
+ audit(ator||'parceiro','cancel_slot',`${s.res} ${dlabel(s.date)} ${hfmt(s.h)} · ${bs.length} aluno(s)`,mot);quorumSync(s.date,s.h);return bs.length}
+function checkinB(bid){const b=BK(bid),c=C(b.cid),s=SL(b.slotId);b.status='presente';c.faltasSeq=0;if(c.risco)c.dias=0;
+ if(c.id==S.aluno.id&&!b.xpAwarded){b.xpAwarded=10;S.aluno.pontos+=10}
+ if(c.est=='agendado'&&s.mod=='Avaliação'){c.est='visitou';c.tl.push('Hoje · Check-in na avaliação')}}
+function faltaB(bid){const b=BK(bid),c=C(b.cid),s=SL(b.slotId);b.status='falta';c.faltasSeq=(c.faltasSeq||0)+1;c.tl.push(`Hoje · Falta (no-show) ${SNOME(s.mod)} ${hfmt(s.h)} · créditos consumidos`);
+ if(c.est=='agendado'){c.est='lead';c.tl.push('Hoje · Voltou para lead (faltou na avaliação)')}checaBloqueio(c)}
+function notify(toRole,cid,title,msg,href){S.notifications.unshift({id:++S.nid,toRole,cid,title,msg,href:href||'',read:false,h:'agora'})}
+function audit(actor,action,target,mot){S.auditLogs.unshift({id:++S.nid,actor,action,target,mot:mot||'',date:HOJE+' '+hfmt(NOW_H)})}
+function minhasNotif(){return S.notifications.filter(n=>S.role=='aluno'?n.toRole=='aluno'&&n.cid==S.aluno.id:S.role=='pers'?n.toRole=='pers':['dono','cons'].includes(n.toRole))}
+function sino(){const L=minhasNotif();openM(`<h1>🔔 Notificações</h1>${L.map(n=>`<div class="card act ${n.read?'b-gry':'b-blu'}"><div class="grow"><b>${esc(n.title)}</b><div class="mut">${esc(n.msg)}</div><div class="mut" style="font-size:12px">${n.h}</div></div>${n.href?`<a class="btn sm" href="${n.href}">Abrir</a>`:''}</div>`).join('')||'<p class="mut">Nada por aqui.</p>'}<div class="btnrow"><button onclick="closeM();act('Notificações lidas',()=>minhasNotif().forEach(n=>n.read=true))">Marcar todas como lidas</button></div>`)}
+function lockTxt(s){const n=bOf(s.id).length;return n?`🔐 Biometria ativa ${hfmt(s.h-1/3)}–${hfmt(s.h+s.durMin/60+1/3)}`:'🔒 Fechadura inativa (sem reserva)'}
+function fdsPendentes(){const m={};S.bookings.filter(b=>b.status=='quorum_wait').forEach(b=>{const s=SL(b.slotId);m[s.date+'|'+s.h]=[s.date,s.h]});return Object.values(m)}
+
+let S=JSON.parse(localStorage.getItem(KEY)||'null')||seed();
 // ---------------- UX: toast / desfazer / modal ----------------
 let tT;
 function toast(msg,undo){const t=$('toast');$('tmsg').textContent=msg;$('tund').style.display=undo?'':'none';$('tund').onclick=()=>{undo();t.style.display='none'};t.style.display='flex';clearTimeout(tT);tT=setTimeout(()=>t.style.display='none',5000)}
@@ -166,7 +298,7 @@ function resetAll(){if(confirm('Restaurar todos os dados de demonstração?')){l
 function topbar(){return `<header class="top"><button id="menuBtn" onclick="document.querySelector('aside').classList.toggle('open')">☰</button>
  <a class="logo" href="index.html">Biohacking<i>Studio</i></a><span class="tag-sim hide-m">PILOTO · MÊS ${S.mes.n}</span><span class="sp"></span>
  <span class="hide-m" style="font-size:12px;opacity:.7">Ver como:</span><select onchange="setRole(this.value)">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${S.role==k?'selected':''}>${v}</option>`).join('')}</select>
- <button class="hide-m" onclick="resetAll()" title="Restaurar dados">↺</button></header>`}
+ <button onclick="sino()" title="Notificações" style="position:relative">🔔${(()=>{const n=minhasNotif().filter(x=>!x.read).length;return n?`<span class="n" style="position:absolute;top:-4px;right:-4px;background:#DC2626;color:#fff;border-radius:9px;font-size:11px;padding:0 5px">${n}</span>`:''})()}</button><button class="hide-m" onclick="resetAll()" title="Restaurar dados">↺</button></header>`}
 function shell(inner){
  const side=`<aside><a href="index.html" class="${PAGE.id=='index'?'on':''}">🗺 Mapa do piloto</a>`+NAV.map(([g,items])=>{const vis=items.filter(i=>i[4].includes(S.role));if(!vis.length)return'';return `<div class="grp">${g}</div>`+vis.map(([id,l,href,ic])=>{const n=badge(id);return `<a href="${href}" class="${PAGE.id==id?'on':''}"><span>${ic}</span>${l}${n?`<span class="n">${n}</span>`:''}</a>`}).join('')}).join('')+`<div class="grp">App do aluno</div><a href="#" onclick="setRole('aluno');return false">📱 Abrir app da aluna</a></aside>`;
  const bot=`<nav class="bottom">${(BOTTOM[S.role]||[]).map(id=>{const it=navItem(id);return `<a href="${it[2]}" class="${PAGE.id==id?'on':''}"><b>${it[3]}</b>${it[1].split(' ')[0]}</a>`}).join('')}</nav>`;
@@ -193,7 +325,8 @@ function actions(){const L=[];
  });
  const hum=S.conversas.filter(c=>c.modo=='humano'&&c.unread&&C(c.cid).est!='lead');
  if(hum.length)L.push({cls:'b-blu',c:{nome:`${hum.length} conversa(s) esperando humano`},v:900,t:'WhatsApp: '+hum.map(h=>C(h.cid).nome).join(', '),b:'Abrir caixa',fn:`location.href='whatsapp.html'`,who:['dono','cons']});
- if(!S.quorumOk)L.push({cls:'b-yel',c:{nome:'Sábado 9h: 2 de 3 créditos para abrir'},v:200,t:'Fim de semana só abre com quórum de 3 créditos (cobre ~R$ 10/h de energia e climatização)',b:'Convidar alunos',fn:'quorum()',who:['dono','cons']});
+S.clients.filter(c=>c.recusado&&c.pixFalhaH!=null&&temCativo(c)&&!c.cativoSuspenso).forEach(c=>{const falta=S.politicas.graceHorasPix-c.pixFalhaH;L.push({cls:'b-org',c,v:c.valor*2,t:`Trava de renovação: PIX falhou há ${c.pixFalhaH} h · ${S.recurrings.filter(r=>r.cid==c.id&&r.active&&r.cativo).length} horário(s) cativo(s) liberam em ${falta} h se não pagar`,b:'Simular +'+falta+' h',fn:`simGrace(${c.id})`,who:['dono','cons']})});
+ fdsPendentes().forEach(([d,h])=>L.push({cls:'b-yel',c:{nome:`${dlabel(d)} ${hfmt(h)}: ${crHora(d,h)} de ${S.politicas.quorumFdsCreditos} créditos para abrir`},v:200,t:'Fim de semana só abre com quórum (cobre ~R$ 10/h de energia e climatização)',b:'Convidar alunos',fn:`quorum('${d}',${h})`,who:['dono','cons']}));
  if(!S.repassePago)L.push({cls:'b-gry',c:{nome:'Repasse quinzenal de 15/12 aos parceiros'},v:500,t:'Custódia Asaas liberada conforme check-ins · revise antes de liberar',b:'Revisar',fn:`location.href='parceiros.html'`,who:['dono']});
  const rasc=S.posts.filter(p=>p.st=='Rascunho').length;
  if(rasc)L.push({cls:'b-gry',c:{nome:`${rasc} post(s) esperando sua aprovação`},v:300,t:'Propaganda · fila de aprovação do Instagram',b:'Revisar',fn:`location.href='propaganda.html'`,who:['dono']});
@@ -214,11 +347,12 @@ function cancelar(c,mot){c.est='ex';c.kan='cancelados';c.risco=null;c.cancelReq=
 function cobrar(id){const c=C(id);openM(`<h1>Cobrar ${c.nome}</h1><p class="mut">${R(c.valor)} · ${c.motivo}</p>
 <label>Mensagem (editável)</label><textarea>Oi ${first(c.nome)}! O PIX Automático da renovação (${R(c.valor)}) não foi debitado. Para liberar seus 24 créditos do mês, segue o PIX copia e cola abaixo 👇</textarea>
 <div class="card"><b>PIX copia e cola (Asaas)</b><div class="mut" style="word-break:break-all">00020126580014BR.GOV.BCB.PIX0136bhs-${c.id}-asaas520400005303986540${Math.round(c.valor)}.00</div><button class="sm" onclick="toast('Código PIX copiado')">Copiar</button></div>
-<div class="btnrow"><button class="p" onclick="if(confirm('Enviar cobrança PIX de ${R(c.valor)} para ${c.nome}?')){closeM();act('Cobrança PIX enviada no WhatsApp',()=>{const c=C(${id});c.recusado=false;c.motivo='PIX enviado, aguardando';c.risco='amarelo';c.kan='amarelo';c.tl.push('Hoje · PIX copia e cola enviado');addMsg(${id},'op','Segue o PIX copia e cola para liberar seus créditos 👇')})}">Enviar cobrança</button><button class="g" onclick="closeM();act('Pagamento PIX confirmado · 24 créditos liberados',()=>{const c=C(${id});c.est='ativo';c.kan='salvo';c.risco=null;c.recusado=false;c.cred={saldo:24,venc:'07/01'};S.mes.entrou+=c.valor;c.tl.push('Hoje · Pagou via PIX · 24 créditos')})">Já pagou</button></div>`)}
+<div class="btnrow"><button class="p" onclick="if(confirm('Enviar cobrança PIX de ${R(c.valor)} para ${c.nome}?')){closeM();act('Cobrança PIX enviada no WhatsApp',()=>{const c=C(${id});c.recusado=false;c.motivo='PIX enviado, aguardando';c.risco='amarelo';c.kan='amarelo';c.tl.push('Hoje · PIX copia e cola enviado');addMsg(${id},'op','Segue o PIX copia e cola para liberar seus créditos 👇')})}">Enviar cobrança</button><button class="g" onclick="closeM();act('Pagamento PIX confirmado · 24 créditos liberados',()=>{const c=C(${id});c.est='ativo';c.kan='salvo';c.risco=null;c.recusado=false;c.cred={saldo:24,venc:'07/01'};c.pixFalhaH=null;S.mes.entrou+=c.valor;c.tl.push('Hoje · Pagou via PIX · 24 créditos');if(c.cativoSuspenso)reativarCativo(c)})">Já pagou</button></div>`)}
 function avisarPers(id){act('Parceiro avisado · alerta no topo do painel',()=>{const c=C(id);c.dorAvisado=true;c.persAlert=true;c.tl.push('Hoje · Parceiro avisado sobre dor '+c.dor+'/10')})}
 function confirmarAval(id){act('Confirmação enviada com lembrete de 2 h',()=>{const c=C(id);c.confirmado=true;c.tl.push('Hoje · Confirmação enviada');addMsg(id,'bot','Confirmado! Te esperamos '+c.quando+'. 💙')})}
 function lembrarCred(id){act('Aviso de créditos enviado no WhatsApp com horários livres',()=>{const c=C(id);c.credAvisado=true;c.tl.push('Hoje · Avisado: '+c.cred.saldo+' créditos vencem em '+c.cred.venc);addMsg(id,'bot',fill(MOD_WA.W09[1],{nome:first(c.nome),saldo:c.cred.saldo,venc:c.cred.venc}))})}
-function quorum(){if(!confirm('Enviar convite para 18 alunos que costumam treinar sábado?'))return;act('Convite enviado · quórum atingido (3/3) · sábado 9h confirmado',()=>{S.quorumOk=true})}
+function quorum(d,h){if(!confirm('Enviar convite para 18 alunos que costumam treinar no fim de semana?'))return;act('Convite enviado · 1 aluno reservou · quórum recalculado',()=>{const s=S.slots.find(x=>x.date==d&&x.h==h&&x.mod=='Musculação'&&x.status!='cancelled');if(s){s.ext=(s.ext||0)+1;quorumSync(d,h)}})}
+function simGrace(id){const c=C(id);if(!confirm(`Avançar o relógio ${S.politicas.graceHorasPix-c.pixFalhaH} h sem pagamento de ${c.nome}?`))return;act('Prazo de 48 h vencido · cativos liberados para a lista de espera',()=>{c.pixFalhaH=S.politicas.graceHorasPix;suspenderCativo(c)})}
 function aprovarIdle(){if(!confirm('Disparar oferta de 1 crédito bônus no vale (14h-16h) para 12 ex-alunos com consentimento?'))return;act('Oferta enviada para 12 ex-alunos',()=>{S.idleSent=true})}
 function addMsg(cid,de,t){let cv=S.conversas.find(x=>x.cid==cid);if(!cv){cv={id:++S.nid,cid,modo:'humano',dono:null,unread:0,msgs:[]};S.conversas.unshift(cv)}cv.msgs.push({de,t,h:'agora'});if(de=='cli')cv.unread++}
 function perder(id){openM(`<h1>Marcar como perdido</h1><p class="mut">Motivo obrigatório — é ele que torna a reativação certeira.</p><div class="opt">${['Preço','Horário','Distância','Sem resposta','Outro'].map(m=>`<button onclick="closeM();act('Lead perdido · entra na base de reativação',()=>{const c=C(${id});c.est='perdido';c.motivoPerda='${m}';c.tl.push('Hoje · Perdido: ${m}')})">${m}</button>`).join('')}</div>`)}

@@ -7,7 +7,7 @@ function criar(agora){if(!nv.nome||!nv.wa||!nv.p){toast('Preencha nome, WhatsApp
  const ex=S.clients.find(c=>c.wa.replace(/\D/g,'')==nv.wa.replace(/\D/g,''));if(ex){toast('Esse WhatsApp já é de '+ex.nome+': abrindo a ficha (não duplica)');setTimeout(()=>location.href='cliente.html?id='+ex.id,1200);return}
  const p=PERFIS.find(x=>x[0]==nv.p);const id=++S.nid;
  S.clients.push({id,nome:nv.nome,wa:nv.wa,est:agora?'visitou':'agendado',origem:nv.orig,perfil:p[1],prog:p[2],valor:5628,quando:'Qua 10h',tl:['Hoje · Cadastrado em 10 s ('+nv.orig+')'],consent:true});
- if(!agora)S.agenda.push({id:++S.nid,h:16,res:'EZbody 02',cid:id,mod:'Avaliação',st:'agendado'});save();
+ if(!agora){const sl=S.slots.find(s=>s.mod=='Avaliação'&&absH(s.date,s.h)>NOW_H&&stSlot(s)=='active');if(sl){reservar(id,sl.id,'avaliacao');C(id).quando=dlabel(sl.date)+' '+hfmt(sl.h)}}save();
  if(agora)startWiz(id);else{toast('Avaliação agendada · confirmação, lembretes e triagem PAR-Q enviados');setTimeout(()=>location.href='funil.html',1200)}}
 boot({id:'novo',title:'Novo cliente em 10 s',desc:'Nome e WhatsApp criam o cliente. O objetivo já aponta o programa e o melhor horário a oferecer.',
 view(){return `<div class="card phone"><label>Nome</label><input value="${esc(nv.nome)}" oninput="nv.nome=this.value" placeholder="Ex.: Beatriz Ramos"><label>WhatsApp</label><input inputmode="tel" value="${esc(nv.wa)}" oninput="nv.wa=this.value" placeholder="(11) 9....">

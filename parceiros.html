@@ -1,20 +1,22 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Parceiros</title><link rel="stylesheet" href="assets/style.css"></head>
 <body><script src="assets/app.js"></script><script>
-function hoje(p){return S.agenda.filter(a=>a.pid==p.id&&a.st=='presente'&&a.mod!='Avaliação')}
+function hoje(p){return S.bookings.filter(b=>b.status=='presente'&&b.type!='avaliacao').map(b=>SL(b.slotId)).filter(s=>s.pid==p.id&&s.date==HOJE)}
+function lateHoje(p){return S.bookings.filter(b=>['late_cancel','falta'].includes(b.status)).map(b=>SL(b.slotId)).filter(s=>s.pid==p.id&&s.date==HOJE)}
+const tarifaPix=()=>S.fin.mesOperacao<=3?0.99:1.99;
 function calc(p){if(!p.q)return{tot:400,linhas:[['Fixo mensal (RT CREF)','',400]]};const r=SERV[p.tipo].rep,ns=SERV[p.tipo].ns;
- const h=hoje(p);const extra=h.reduce((a,s)=>a+repasse(s.mod,s.h),0);
- const linhas=[['Pico 06-09h / 17-21h',p.q.pico,p.q.pico*r[0]],['Padrão (média)',p.q.padrao,p.q.padrao*r[1]],['Vale 09-17h / 21-22h e FDS',p.q.vale,p.q.vale*r[2]],['Taxa de disponibilidade (no-show < 6 h, 50%)',p.q.ns,p.q.ns*ns],['Check-ins de hoje',h.length,extra]];
+ const h=hoje(p);const extra=h.reduce((a,s)=>a+repasse(s.mod,s.h,isFds(s.date)),0),lh=lateHoje(p),nsx=lh.reduce((a,s)=>a+repasse(s.mod,s.h,isFds(s.date))*S.politicas.taxaDispPct/100,0);
+ const linhas=[['Pico 06-09h / 17-21h',p.q.pico,p.q.pico*r[0]],['Padrão (média)',p.q.padrao,p.q.padrao*r[1]],['Vale 09-17h / 21-22h e FDS',p.q.vale,p.q.vale*r[2]],['Taxa de disponibilidade (no-show < 6 h, 50%)',p.q.ns,p.q.ns*ns],['Check-ins de hoje',h.length,extra],['Faltas/cancel. < '+S.politicas.lateCancelHoras+' h hoje ('+S.politicas.taxaDispPct+'%)',lh.length,nsx]];
  if(p.aval!=null)linhas.push(['Franquia de Avaliações (até 75/mês) · ½ na quinzena',p.aval+' no mês',750+Math.max(0,p.aval-75)*20]);
  if(p.tipo=='EZbody')linhas.push(['Aulas demonstrativas (R$ 20)',Math.round(S.demos.usadas/2),Math.round(S.demos.usadas/2)*20]);
  return{tot:linhas.reduce((a,l)=>a+l[2],0),linhas}}
-function liberar(){const tot=S.parceiros.reduce((a,p)=>a+calc(p).tot,0);if(!confirm(`Liberar ${R2(tot)} da custódia Asaas para ${S.parceiros.length} parceiros (PIX PJ)?`))return;act('Repasse quinzenal liberado via split Asaas',()=>S.repassePago=true)}
+function liberar(){const tot=S.parceiros.reduce((a,p)=>a+calc(p).tot,0);if(!confirm(`Liberar ${R2(tot)} da custódia Asaas para ${S.parceiros.length} parceiros (PIX PJ)?`))return;act('Repasse quinzenal liberado via split Asaas',()=>{S.repassePago=true;const n=S.parceiros.length;const exc=Math.max(0,S.fin.pixTransfUsadas+n-30)-Math.max(0,S.fin.pixTransfUsadas-30);S.fin.pixTransfUsadas+=n;if(exc)S.expenses.push({id:++S.nid,desc:exc+' transferência(s) PIX PJ acima da franquia',cat:'Tarifas Asaas',val:exc*tarifaPix(),date:HOJE,fixa:false});audit('Dono','repasse_quinzenal',n+' parceiros',R2(tot))})}
 boot({id:'parceiros',title:'Parceiros e repasses',desc:'Zero CLT: profissionais PJ do pool aberto usam a infraestrutura e recebem por sessão via split Asaas. O horário de vale paga mais ao parceiro (45%) para incentivar a ocupação fora do pico.',
 view(){const tot=S.parceiros.reduce((a,p)=>a+calc(p).tot,0);
  return `<div class="grid g2 g4"><div class="card"><div class="mut">Repasse da quinzena (01–15/12)</div><div class="big">${R(tot)}</div><span class="tag ${S.repassePago?'t-grn':'t-yel'}">${S.repassePago?'liberado':'em custódia · paga em 15/12'}</span></div>
  <div class="card"><div class="mut">Avaliações na franquia</div><div class="big">${PA(4).aval}/75</div><div class="mut">excedente a R$ 20</div></div>
  <div class="card"><div class="mut">Aulas demonstrativas EZbody</div><div class="big">${S.demos.usadas}/${S.demos.limite}</div><div class="mut">orçamento R$ 600/mês</div></div>
- <div class="card"><div class="mut">Transferências PIX PJ grátis</div><div class="big">26/30</div><div class="mut">no mês (Asaas)</div></div></div>
+ <div class="card ${S.fin.pixTransfUsadas>=30?'b-red':S.fin.pixTransfUsadas+S.parceiros.length>30?'b-yel':''}"><div class="mut">Transferências PIX PJ grátis</div><div class="big">${S.fin.pixTransfUsadas}/30</div><div class="mut">${S.fin.pixTransfUsadas+S.parceiros.length>30?'⚠ o próximo repasse passa da franquia · ':''}excedente a ${R2(tarifaPix())} (${S.fin.mesOperacao<=3?'meses 1–3':'mês 4+'})</div></div></div>
  ${S.role=='dono'&&!S.repassePago?`<div class="btnrow"><button class="p" onclick="liberar()">Liberar repasse quinzenal</button></div>`:''}
  <h2>Tabela de repasse por sessão</h2><div class="card" style="overflow-x:auto"><table><tr><th>Serviço</th><th>Créditos</th><th>Pico (35%)</th><th>Padrão (40%)</th><th>Vale / FDS (45%)</th><th>No-show &lt; 6 h</th></tr>
  ${['Musculação','EZbody','Cellu-Erase'].map(k=>{const s=SERV[k];return `<tr><td><b>${s.nome}</b></td><td>${s.cr}</td>${s.rep.map(v=>`<td>${R2(v)}</td>`).join('')}<td>${R2(s.ns)}</td></tr>`}).join('')}
