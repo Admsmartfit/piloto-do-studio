@@ -3,23 +3,28 @@
 <body><script src="assets/app.js"></script><script>
 let dia=qs('d')||HOJE;
 function cancSlotM(sid){const s=SL(sid),n=bOf(sid).length;openM(`<h1>Cancelar ${s.res} · ${dlabel(s.date)} ${hfmt(s.h)}</h1>
-<div class="card act ${n?'b-red':'b-gry'}"><div class="grow"><b>${n?n+' aluno(s) terão os créditos estornados e serão avisados no 🔔':'Horário sem alunos'}</b><div class="mut">Só este recurso é cancelado; os outros do mesmo horário continuam.</div></div></div>
+<div class="card act ${n?'b-red':'b-gry'}"><div class="grow"><b>${n?(k=>k.passa+' aluno(s) passam para outro profissional · '+k.cai+' com estorno e aviso no 🔔')(prevCancela([s])):'Horário sem alunos'}</b><div class="mut">Só este recurso é cancelado; os outros do mesmo horário continuam.</div></div></div>
 <label>Motivo (obrigatório)</label><input id="motc" placeholder="Ex.: manutenção do equipamento" oninput="$('bc').disabled=this.value.trim().length<4">
 <div class="btnrow"><button class="r" id="bc" disabled onclick="const m=$('motc').value.trim();closeM();act('Horário cancelado · fica visível como CANCELADO',()=>cancelarSlot(${sid},m,ROLES[S.role]))">Cancelar horário</button><button onclick="closeM()">Voltar</button></div>`)}
-function encaixe(){const opts=S.clients.filter(c=>['novo','ativo','risco'].includes(c.est));const sl=S.slots.filter(s=>s.date==dia&&s.mod!='Avaliação'&&absH(s.date,s.h)>=Math.floor(NOW_H)&&['active','quorum_pending'].includes(stSlot(s)));
+function encaixe(){const opts=S.clients.filter(c=>['novo','ativo','risco'].includes(c.est));const sl=S.slots.filter(s=>s.date==dia&&s.mod!='Avaliação'&&absH(s.date,s.h)>=Math.floor(NOW_H)&&['active','quorum_pending'].includes(stSlot(s))).filter((s,i,A)=>A.findIndex(x=>x.h==s.h&&x.mod==s.mod)==i).sort((a,b)=>a.h-b.h);
  openM(`<h1>Encaixar aluno (walk-in)</h1><label>Aluno</label><select id="ec">${opts.map(c=>`<option value="${c.id}">${c.nome} · ${c.cred?c.cred.saldo:0} cr</option>`).join('')}</select>
- <label>Horário com vaga</label><select id="es">${sl.map(s=>`<option value="${s.id}">${hfmt(s.h)} · ${s.res} · ${ocup(s)}/${s.cap}</option>`).join('')}</select>
- <p class="mut">Valida capacidade real, conflito de horário e a recuperação de 48 h do EZbody. Encaixe presencial vale mesmo para aluno bloqueado por faltas.</p>
+ <label>Horário com vaga</label><select id="es">${sl.map(s=>`<option value="${s.id}">${hfmt(s.h)} · ${SNOME(s.mod)} · ${estacao(s).reduce((a,x)=>a+x.cap-ocup(x),0)} vaga(s)</option>`).join('')}</select>
+ <p class="mut">O profissional é definido pela regra de equilíbrio ou pela preferência do aluno. Valida capacidade real, conflito de horário e a recuperação de 48 h do EZbody. Encaixe presencial vale mesmo para aluno bloqueado por faltas.</p>
  <div class="btnrow"><button class="p" onclick="doEncaixe()">Encaixar</button></div>`)}
-function doEncaixe(){const cid=+$('ec').value,sid=+$('es').value;if(!sid){toast('Sem horários com vaga neste dia');return}
+function doEncaixe(){const cid=+$('ec').value,s0=SL(+$('es').value);if(!s0){toast('Sem horários com vaga neste dia');return}
+ const al=escolheSlot(cid,s0.date,s0.h,s0.mod);if(!al.slot){toast('Horário lotado');return}const sid=al.slot.id;
  const e=podeReservar(cid,sid,{encaixe:true});
  if(e){toast('Bloqueado: '+e);return}
- closeM();act('Aluno encaixado',()=>reservar(cid,sid,'regular'))}
+ closeM();act('Aluno encaixado com '+first(PA(al.slot.pid).nome),()=>reservar(cid,sid,'regular',null,al))}
+function trocaM(bid){const b=BK(bid),s=SL(b.slotId),L=estacao(s).filter(x=>x.pid!=s.pid&&ocup(x)<x.cap);openM(`<h1>Trocar profissional</h1><p>${C(b.cid).nome} · ${SNOME(s.mod)} ${dlabel(s.date)} ${hfmt(s.h)} · hoje com <b>${first(PA(s.pid).nome)}</b></p>${exigeProf(b)?'<div class="card act b-yel"><div class="grow">O aluno escolheu este profissional. Combine com ele antes de trocar.</div></div>':''}
+ <label>Novo profissional</label><select id="tp">${L.map(x=>`<option value="${x.id}">${PA(x.pid).nome}</option>`).join('')}</select><label>Motivo (obrigatório)</label><input id="tm" oninput="$('tb').disabled=this.value.trim().length<4">
+ <div class="btnrow"><button class="p" id="tb" disabled onclick="const m=$('tm').value.trim(),x=+$('tp').value;closeM();act('Profissional trocado · aluno avisado',()=>reatribuir(${bid},{sid:x,motivo:m,ator:ROLES[S.role]}))">Trocar</button><button onclick="closeM()">Voltar</button></div>`)}
 function celula(s){const st=stSlot(s),bs=bOf(s.id),old=S.bookings.filter(b=>b.slotId==s.id&&!ATIVO.includes(b.status)),pa=PA(s.pid);
  if(st=='cancelled')return `<div style="opacity:.6"><span class="mut">${s.res}</span><br><s>${SNOME(s.mod)}</s> <span class="tag t-red">CANCELADO</span><div class="mut" style="font-size:12px">${esc(s.cancelReason||'')}</div></div>`;
  const fds=isFds(s.date)&&s.mod!='Avaliação';
  return `<div><span class="mut">${s.res} · ${pa?first(pa.nome):''}</span> <span class="tag ${SST[st][1]}" style="font-size:11px">${ocup(s)}/${s.cap}${fds?' · '+crHora(s.date,s.h)+'/'+S.politicas.quorumFdsCreditos+' cr':''}</span>${genTag(s)}${S.waitlist.some(w=>w.slotId==s.id&&!w.notified)?'<span class="tag t-blu">🔔 fila</span>':''}${s.ext?`<span class="mut" style="font-size:11px"> +${s.ext} outros</span>`:''}
- ${bs.map(b=>{const c=C(b.cid);return `<div style="margin-top:4px"><a href="cliente.html?id=${c.id}" style="color:inherit"><b>${c.nome}</b></a> ${c.est=='novo'?'<span class="tag t-blu">NOVO</span>':''}${c.dor>=7?'<span class="tag t-red">dor</span>':''}<span class="tag ${BST[b.status][1]}">${BST[b.status][0]}</span>${b.recId?'<span class="tag t-pur">📌 cativo</span>':''}<br>
+ ${bs.map(b=>{const c=C(b.cid);return `<div style="margin-top:4px"><a href="cliente.html?id=${c.id}" style="color:inherit"><b>${c.nome}</b></a> ${c.est=='novo'?'<span class="tag t-blu">NOVO</span>':''}${c.dor>=7?'<span class="tag t-red">dor</span>':''}<span class="tag ${BST[b.status][1]}">${BST[b.status][0]}</span>${b.recId?'<span class="tag t-pur">📌 cativo</span>':''}${origTag(b)}<br>
+ ${b.status!='presente'&&absH(s.date,s.h)>NOW_H&&livreNaHora(s)?`<button class="sm" onclick="trocaM(${b.id})">Trocar profissional</button>`:''}
  ${['confirmed','quorum_wait'].includes(b.status)&&s.date==HOJE?`<button class="g sm" onclick="act('Check-in feito',()=>checkinB(${b.id}))">Check-in</button> <button class="sm" onclick="act('Falta registrada · créditos consumidos',()=>faltaB(${b.id}))">Falta</button>`:''}</div>`}).join('')}
  ${old.map(b=>`<div class="mut" style="font-size:12px">${C(b.cid).nome} · ${BST[b.status][0]}</div>`).join('')}
  ${absH(s.date,s.h)+1>NOW_H?`<button class="sm" style="margin-top:4px" onclick="cancSlotM(${s.id})">Cancelar horário</button>`:''}</div>`}
