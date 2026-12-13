@@ -85,6 +85,8 @@ h1{font-size:24px;margin:2px 0 4px}h2{font-size:18px;margin:22px 0 10px}h3{font-
 .heat div{padding:6px 2px;text-align:center;border-radius:6px}
 .slot{min-height:44px;border-radius:10px;font-size:13px;padding:0 4px}
 .slot.blk{background:#FEE2E2;border-color:#FCA5A5;color:#991B1B;font-size:11px}
+.b-pur{border-left:6px solid #7C3AED!important}
+.ia-btn{border-color:#7C3AED;color:#6D28D9;background:#F5F3FF}
 .slot.mine{background:var(--pri);color:#fff;border-color:var(--pri)}
 .phone{max-width:430px;margin:0 auto}
 .ig{aspect-ratio:4/5;border-radius:12px;color:#fff;padding:16px;display:flex;flex-direction:column;justify-content:flex-end;position:relative;overflow:hidden}
@@ -129,3 +131,5 @@ th{color:var(--mut);font-weight:600}
 .sw{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.sw input{width:22px;height:22px;margin-top:2px}
 .gtag{font-size:12px;padding:1px 6px;border-radius:6px;background:#FCE7F3;color:#9D174D}.gtag.m{background:#DBEAFE;color:#1E40AF}
 .vid{height:64px;width:96px;border-radius:8px;background:linear-gradient(90deg,#1E3A8A,#0EA5E9,#1E3A8A);background-size:200% 100%;animation:vl 2s linear infinite;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;flex:none}@keyframes vl{to{background-position:-200% 0}}
+.iapre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:#F8FAFC;padding:10px;border-radius:10px;max-height:260px;overflow:auto}
+@media(max-width:600px){.top .sp{display:none}.top{gap:6px;padding:8px 10px}.top .logo{font-size:14px}.top select{flex:1 1 0;min-width:0}}

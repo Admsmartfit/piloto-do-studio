@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Biblioteca</title><link rel="stylesheet" href="assets/style.css"></head>
-<body><script src="assets/app.js"></script><script>
+<body><script src="assets/app.js"></script><script src="assets/assistente.js"></script><script>
 let tab='midia',f='todas';
 function upload(){openM(`<h1>Enviar foto ou vídeo</h1><label>Arquivo</label><input type="file" accept="image/*,video/*" onchange="$('un').value=this.files[0]?this.files[0].name.replace(/\\.\\w+$/,''):''"><label>Nome</label><input id="un" value="Recepção nova"><label><input type="checkbox" id="up"> Aparece pessoa identificável</label><label><input type="checkbox" id="ua"> Tenho a autorização de imagem assinada</label>
 <div class="btnrow"><button class="p" onclick="doUp()">Enviar</button></div>`)}

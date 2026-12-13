@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Promoções</title><link rel="stylesheet" href="assets/style.css"></head>
-<body><script src="assets/app.js"></script><script>
+<body><script src="assets/app.js"></script><script src="assets/assistente.js"></script><script>
 let pid=+qs('id')||null,wz=null,cmp=[],LAND=qs('landing'),hf={obj:'',plano:'',ano:''};
 const stT={Rascunho:'',Agendada:'t-blu',Ativa:'t-grn',Encerrada:'t-yel',Analisada:'t-pur'};
 const OBJ=[['Novos alunos','P02'],['Reativar ex-alunos','P08'],['Vender créditos EZbody','P07'],['Upgrade de plano','P09'],['Indicação','P06']];
 function kpi(p){const cpl=p.leads?p.custo/p.leads:0,cpv=p.vendas?p.custo/p.vendas:0,roi=p.custo?(p.receita-p.custo)/p.custo:0;
  const et=[['Cliques',p.cliques],['Leads',p.leads],['Experimentais',p.exp],['Vendas',p.vendas]];let gar='',mx=0;for(let i=1;i<et.length;i++){const q=et[i-1][1]?1-et[i][1]/et[i-1][1]:0;if(q>mx){mx=q;gar=et[i-1][0]+' → '+et[i][0]}}
  return {cpl,cpv,roi,et,gar,mx,pm:p.meta?p.vendas/p.meta:0}}
-function novaWz(){wz={step:1,obj:'',plano:'anual',cond:'de/por',de:299,por:280,publico:['Seguidores'],inicio:'15/12',fim:'15/01',limite:20,meta:0,metaR:0,custo:0,cod:''};render()}
-function validar(){const piso=S.travas.pisoCred*24,desc=(1-wz.por/wz.de)*100;const e=[];
+function novaWz(){wz={step:1,obj:'',plano:pkDest(),cond:'de/por',de:PRICE[pkDest()][0],por:Math.round(eqMes(pkDest())),publico:['Seguidores'],inicio:'15/12',fim:'15/01',limite:20,meta:0,metaR:0,custo:0,cod:''};render()}
+function trocaPlano(k){wz.plano=k;wz.de=PRICE[k][0];wz.por=Math.round(eqMes(k));render()}
+function validar(){const piso=S.travas.pisoCred*credPlano(wz.plano),desc=(1-wz.por/wz.de)*100;const e=[];
  if(!(wz.por<wz.de))e.push('Preço "por" precisa ser menor que o "de"');if(wz.por<piso)e.push('Abaixo do piso do dono ('+R(piso)+'/mês = '+R2(S.travas.pisoCred)+' por crédito)');if(desc>S.travas.maxDesc)e.push('Desconto acima do máximo permitido');
  if(!wz.meta)e.push('Meta obrigatória: sem meta não há análise');if(S.promos.some(p=>p.st=='Ativa'&&p.plano==wz.plano&&wz.cond=='de/por'&&p.id!=wz.id))e.push('Já existe Promoção ativa com a mesma oferta no período');return e}
 function criar(){const cod=(wz.cod||wz.obj.split(' ')[0].toUpperCase()+'26').replace(/\W/g,'');
@@ -18,12 +19,12 @@ function criar(){const cod=(wz.cod||wz.obj.split(' ')[0].toUpperCase()+'26').rep
   const mod=(OBJ.find(o=>o[0]==wz.obj)||[])[1]||'P01';
   [['Feed · '+oferta,mod,3],['Carrossel da oferta',"P11",4],['Story contagem regressiva','P03',5],['Story oferta','P01',5],['Story último dia','P04',6]].forEach(([t,m,d])=>S.posts.push({id:++S.nid,tipo:'Promoção',modelo:m,titulo:t,leg:fill(MOD_TXT.L04[1],varsBase({oferta,preco_de:R(wz.de),preco_por:R(wz.por),fim:wz.fim,codigo:cod,link:'bhs.link/'+cod.toLowerCase()})),dia:d,hora:'12:00',st:'Rascunho',midia:2,promo:cod}));
   wz=null;pid=id})}
-function wizard(){const W=wz,piso=S.travas.pisoCred*24,errs=W.step>=2?validar():[];
+function wizard(){const W=wz,piso=S.travas.pisoCred*credPlano(wz.plano),errs=W.step>=2?validar():[];
  const head=`<div class="card"><div class="row"><b>Nova promoção</b><span class="mut">Passo ${W.step} de 4</span><button class="sm" style="margin-left:auto" onclick="wz=null;render()">Cancelar</button></div><div class="steps">${[1,2,3,4].map(i=>`<i class="${i<=W.step?'on':''}"></i>`).join('')}</div>`;
  const nav=ok=>`<div class="btnrow">${W.step>1?`<button onclick="wz.step--;render()">Voltar</button>`:''}<button class="p" ${ok?'':'disabled'} onclick="wz.step++;render()">Continuar</button></div>`;
  if(W.step==1)return head+`<h3>Objetivo</h3><div class="opt">${OBJ.map(([o])=>`<button class="${W.obj==o?'sel':''}" onclick="wz.obj='${o}';render()">${o}</button>`).join('')}</div>
  <h3 style="margin-top:12px">Público</h3><div class="row">${['Seguidores','Página / anúncio','Leads antigos','Ex-alunos (com consentimento)','Alunos ativos'].map(p=>`<label style="margin:0"><input type="checkbox" ${W.publico.includes(p)?'checked':''} onchange="this.checked?wz.publico.push('${p}'):wz.publico.splice(wz.publico.indexOf('${p}'),1)"> ${p}</label>`).join('')}</div>${nav(W.obj)}</div>`;
- if(W.step==2)return head+`<label>Plano</label><select onchange="wz.plano=this.value;render()">${Object.entries(PRICE).map(([k,v])=>`<option value="${k}" ${W.plano==k?'selected':''}>${v[3]} (${R(v[0])}/mês)</option>`).join('')}</select>
+ if(W.step==2)return head+`<label>Plano</label><select onchange="trocaPlano(this.value)">${planosVenda().map(p=>`<option value="${p.id}" ${W.plano==p.id?'selected':''}>${esc(p.nome)} (${R(p.auto)}/mês)</option>`).join('')}</select>
  <label>Condição</label><div class="pills">${['de/por','1 mês bônus','brinde: reavaliação'].map(c=>`<button class="pill sm ${W.cond==c?'on':''}" onclick="wz.cond='${c}';render()">${c}</button>`).join('')}</div>
  <div class="grid g2"><div><label>Preço de (R$/mês, PIX)</label><input type="number" value="${W.de}" onchange="wz.de=+this.value;render()"></div><div><label>Preço por (piso ${R(piso)})</label><input type="number" value="${W.por}" onchange="wz.por=+this.value;render()"></div>
  <div><label>Início</label><input value="${W.inicio}" onchange="wz.inicio=this.value"></div><div><label>Fim</label><input value="${W.fim}" onchange="wz.fim=this.value"></div>
@@ -62,7 +63,7 @@ function landing(){const p=S.promos.find(x=>x.cod==LAND);if(!p)return '<p>Promo�
  <div class="btnrow" style="justify-content:center"><a href="promocoes.html?id=${p.id}">Voltar ao painel da promoção</a></div></div>`}
 function enviaLand(){const p=S.promos.find(x=>x.cod==LAND),nome=$('ln').value.trim(),wa=$('lw').value.trim();if(nome.length<2||wa.replace(/\D/g,'').length<10){toast('Preencha nome e WhatsApp');return}
  let cid;act('Lead criado · abrindo WhatsApp com a mensagem W01',()=>{let c=S.clients.find(x=>x.wa.replace(/\D/g,'')==wa.replace(/\D/g,''));
-  if(c){c.lastPromo=p.cod;c.promoDataEntrada=c.promoDataEntrada||HOJE;c.tl.push('Hoje · Voltou pela landing '+p.cod)}else{c={id:++S.nid,nome,wa,est:'lead',origem:'Landing '+p.cod,promo:p.cod,firstPromo:p.cod,lastPromo:p.cod,promoDataEntrada:HOJE,perfil:'—',prog:'seca',valor:3360,semRespMin:0,tl:['Hoje · Chegou pela landing '+p.cod],consent:true};S.clients.push(c);p.leads++}
+  if(c){c.lastPromo=p.cod;c.promoDataEntrada=c.promoDataEntrada||HOJE;c.tl.push('Hoje · Voltou pela landing '+p.cod)}else{c={id:++S.nid,nome,wa,est:'lead',origem:'Landing '+p.cod,promo:p.cod,firstPromo:p.cod,lastPromo:p.cod,promoDataEntrada:HOJE,perfil:'—',prog:'seca',valor:valorProposta(),semRespMin:0,tl:['Hoje · Chegou pela landing '+p.cod],consent:true};S.clients.push(c);p.leads++}
   addMsg(c.id,'cli',fill(MOD_WA.W01[1],{codigo:p.cod}));cid=c.id});setTimeout(()=>location.href='whatsapp.html?c='+cid,900)}
 function vendaAtrasada(){const p=P(pid),d=+prompt('Simular venda quantos dias depois do fim da promoção?','12');if(isNaN(d))return;const dt=addD(promoISO(p.fim),d);
  const c=S.clients.find(x=>x.lastPromo==p.cod)||S.clients.find(x=>x.promo==p.cod);if(!c){toast('Nenhum lead desta promoção');return}

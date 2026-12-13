@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Propaganda</title><link rel="stylesheet" href="assets/style.css"></head>
-<body><script src="assets/app.js"></script><script>
+<body><script src="assets/app.js"></script><script src="assets/assistente.js"></script><script>
 const stc=s=>s=='Manual pendente'?'st-Manual':'st-'+s;
 const stTag={Rascunho:'',Aprovado:'t-blu',Agendado:'t-blu',Publicando:'t-yel',Publicado:'t-grn',Falhou:'t-red','Manual pendente':'t-yel',Descartado:''};
 function mini(p){const m=M(p.midia)||{g:'azul'};return `<div class="ig ${p.modelo&&/P03|P04|D09|D12/.test(p.modelo)?'st':''}" style="background:${GRAD[m.g]};min-height:0;max-width:240px"><span class="lg">${esc(S.kit.studio.toUpperCase())}</span>${m.orig=='ia'?'<span class="ia">Feito com IA</span>':''}<div style="font-weight:800;font-size:18px">${esc(p.titulo)}</div>${p.promo?`<div style="font-size:12px">código ${p.promo}</div>`:''}</div>`}

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Carteira</title><link rel="stylesheet" href="assets/style.css"></head>
-<body><script src="assets/app.js"></script><script>
+<body><script src="assets/app.js"></script><script src="assets/assistente.js"></script><script>
 let modo='kanban',filt='todos';
 function moveK(id,k){if(!k)return;if(k=='cancelados'){openM(`<h1>Motivo do cancelamento</h1><p class="mut">Toda saída registra um motivo.</p><div class="opt">${['Financeiro','Falta de tempo','Saúde ou lesão','Mudança de endereço','Resultado abaixo do esperado'].map(m=>`<button onclick="closeM();act('Movido para Cancelados / Win-back',()=>cancelar(C(${id}),'${m}'))">${m}</button>`).join('')}</div>`);return}
  if(k=='salvo')return desfecho(id,'salvo');act('Card movido',()=>{const c=C(id);c.kan=k;c.risco=k;c.est='risco'})}
-const pisoNovo=()=>{const p=S.promos.filter(x=>x.st=='Ativa').map(x=>x.por);return Math.min(PRICE.anual[4]/12,...p)};
+const pisoNovo=()=>{const p=S.promos.filter(x=>x.st=='Ativa').map(x=>x.por);return Math.min(Math.min(...planosVenda().map(x=>eqMes(x.id))),...p)};
 function cuidado(id){act('Contato de cuidado registrado (sem oferta de preço)',()=>{const c=C(id);c.tl.push('Hoje · Contato humano de cuidado (saída por saúde)');addMsg(id,'op','Oi, '+first(c.nome)+'! Passando só para saber como você está e como está a recuperação 🤍')})}
 function ofertaWB(id){const c=C(id),min=pisoNovo();openM(`<h1>Win-back · ${c.nome}</h1><p class="mut">Régua ${c.wb||'D+30'} · saída: ${c.motivoSaida}</p><label>Valor mensal oferecido (R$)</label><input id="wbv" type="number" step="0.01" value="${Math.ceil(min)}"><p class="mut">Trava: a oferta de reativação nunca fica abaixo do menor preço para cliente novo (${R2(min)}/mês).</p><div class="btnrow"><button class="p" onclick="const v=+$('wbv').value;if(v<${min}){toast('Bloqueado: abaixo do preço de cliente novo (${R2(min)})');return}closeM();act('Oferta win-back enviada',()=>{const c=C(${id});c.tl.push('Hoje · Oferta win-back '+R2(v)+'/mês');addMsg(${id},'bot','Sentimos sua falta! Para voltar: '+R2(v)+'/mês no PIX. Responda SAIR para não receber.')})">Enviar</button></div>`)}
 boot({id:'carteira',title:'Carteira e resgate',desc:'Quem está ativo, em risco ou pronto para crescer de plano. O radar roda todo dia e coloca os cards no Kanban; todo card termina em "Aluno salvo" ou "Cancelados / win-back", com o motivo.',

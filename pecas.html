@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Criar peças</title><link rel="stylesheet" href="assets/style.css"></head>
-<body><script src="assets/app.js"></script><script>
+<body><script src="assets/app.js"></script><script src="assets/assistente.js"></script><script>
 let tab='modelos',tipo='div',ed=null,ia={pedido:'',refs:[],vars:null,esc:null};
 function abrir(cod){const m=MOD_IMG.find(x=>x[0]==cod);const pr=S.promos.find(p=>p.st=='Ativa');ed={cod,nome:m[1],tipo:m[4],titulo:m[6]||(m[4]=='pro'?(pr?pr.oferta:'Oferta'):m[1]),sub:m[4]=='pro'?'':'Texto de apoio',midia:m[5]||3,fmt:'4:5',promo:m[4]=='pro'&&pr?pr.id:null,pilar:'Dica',dia:3,hora:'19:00'};tab='editor';render()}
 function peca(fmt){const m=M(ed.midia)||{g:'azul'},pr=ed.promo&&P(ed.promo);const cls=fmt=='1:1'?'sq':fmt=='9:16'?'st':'';

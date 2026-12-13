@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Novo cliente</title><link rel="stylesheet" href="assets/style.css"></head>
-<body><script src="assets/app.js"></script><script>
+<body><script src="assets/app.js"></script><script src="assets/assistente.js"></script><script>
 const PERFIS=[['emag','Emagrecimento','seca','Horário pico (manhã cedo e noite)'],['firm','Firmeza e tônus / pós-caneta','firm','Qualquer horário'],['dor','Dor, inchaço, lipedema e 50+','vit','Horário vale (10h às 16h)'],['perf','Performance e glúteo','sculpt','Horário pico']];
 const ORIG=['Balcão','Instagram','Indicação de aluno','Médico prescritor (Ozempic/Mounjaro)','Nutricionista parceira','Clínica estética','Personal sublocador'];
 let nv={nome:'',wa:'',sexo:'',cpf:'',p:'',orig:'Balcão',dupla:false,d:{nome:'',wa:'',sexo:''},ind:''};
@@ -9,7 +9,7 @@ const sexoBtns=(obj,path)=>`<div class="pills">${SX.map(([k,l])=>`<button class=
 function valida(){if(!nv.nome||!nv.wa||!nv.p||!nv.sexo){toast('Preencha nome, WhatsApp, sexo e objetivo');return false}
  if(nv.dupla&&(!nv.d.nome||!nv.d.wa||!nv.d.sexo)){toast('Preencha nome, WhatsApp e sexo do acompanhante');return false}
  const dig=x=>x.replace(/\D/g,'');for(const w of [nv.wa,nv.dupla?nv.d.wa:null].filter(Boolean)){const ex=S.clients.find(c=>dig(c.wa)==dig(w));if(ex){toast('Esse WhatsApp já é de '+ex.nome+': abrindo a ficha (não duplica)');setTimeout(()=>location.href='cliente.html?id='+ex.id,1200);return false}}return true}
-function cria(){const p=PERFIS.find(x=>x[0]==nv.p);const mk=(o,extra)=>{const id=++S.nid;S.clients.push(Object.assign({id,nome:o.nome,wa:o.wa,sexo:o.sexo,cpf:o.cpf||'',est:'lead',origem:nv.orig,perfil:PROGS[p[2]],prog:p[2],valor:3360,semRespMin:0,respondido:true,consultora:'Júlia',tl:['Hoje · Cadastrado em 10 s ('+nv.orig+')'],consent:true},extra||{}));S.consentLogs.push({id:++S.nid,cid:id,tipo:'LGPD',ok:true,date:HOJE});return C(id)};
+function cria(){const p=PERFIS.find(x=>x[0]==nv.p);const mk=(o,extra)=>{const id=++S.nid;S.clients.push(Object.assign({id,nome:o.nome,wa:o.wa,sexo:o.sexo,cpf:o.cpf||'',est:'lead',origem:nv.orig,perfil:PROGS[p[2]],prog:p[2],valor:valorProposta(),semRespMin:0,respondido:true,consultora:'Júlia',tl:['Hoje · Cadastrado em 10 s ('+nv.orig+')'],consent:true},extra||{}));S.consentLogs.push({id:++S.nid,cid:id,tipo:'LGPD',ok:true,date:HOJE});return C(id)};
  const ind=nv.orig=='Indicação de aluno'?S.aluno.id:null;
  const a=mk(nv,{indicadoPorId:ind});let b=null;if(nv.dupla){b=mk(nv.d,{indicadoPorId:ind});a.duplaId=b.id;b.duplaId=a.id;a.tl.push('Hoje · Passe em Dupla com '+b.nome);b.tl.push('Hoje · Passe em Dupla com '+a.nome)}return [a,b].filter(Boolean)}
 function agendaAval(cs){const L=S.slots.filter(s=>s.mod=='Avaliação'&&absH(s.date,s.h)>NOW_H+1&&stSlot(s)=='active');const out=[];
@@ -26,7 +26,7 @@ function pagoStart(){closeM();let cs;act('Pacote Start vendido e avaliação age
  setTimeout(()=>location.href='funil.html',1200)}
 function agora(){if(!valida())return;let cs;act('Cadastrado · avaliação iniciada',()=>{cs=cria();cs.forEach(c=>{c.est='visitou'})});startWiz(cs[0].id)}
 function experimental(){if(!valida())return;act('Aula experimental grátis agendada',()=>{const cs=cria();agendaAval(cs)});setTimeout(()=>location.href='funil.html',1200)}
-boot({id:'novo',title:'Novo cliente em 10 s',desc:'Nome, WhatsApp e sexo em 1 toque criam o cliente. No EZbody a entrada é o Pacote Start Biohacking (R$ 59,90 no PIX).',
+boot({id:'novo',title:'Novo cliente em 10 s',desc:`Nome, WhatsApp e sexo em 1 toque criam o cliente. No EZbody a entrada é o Pacote Start Biohacking (${R2(START.preco)} no PIX).`,
 view(){const tec=S.modo=='tec';
  return `<div class="card phone"><label>Nome</label><input value="${esc(nv.nome)}" oninput="nv.nome=this.value" placeholder="Ex.: Beatriz Ramos"><label>WhatsApp</label><input inputmode="tel" value="${esc(nv.wa)}" oninput="nv.wa=this.value" placeholder="(11) 9....">
  <label>Sexo</label>${sexoBtns(nv,'nv')}

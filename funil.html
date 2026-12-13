@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Funil</title><link rel="stylesheet" href="assets/style.css"></head>
-<body><script src="assets/app.js"></script><script>
+<body><script src="assets/app.js"></script><script src="assets/assistente.js"></script><script>
 function avancar(id){const c=C(id);const nx={lead:'conversa',conversa:'agendado',agendado:'visitou'};
  if(nx[c.est])act(`${c.nome} → ${EST_LABEL[nx[c.est]]}`,()=>{c.respondido=true;c.tl.push('Hoje · '+EST_LABEL[nx[c.est]]);c.est=nx[c.est];if(c.est=='agendado')c.quando='Qua 10h'});
  else startWiz(id)}

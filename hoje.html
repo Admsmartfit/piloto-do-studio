@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hoje</title><link rel="stylesheet" href="assets/style.css"></head>
-<body><script src="assets/app.js"></script><script>
+<body><script src="assets/app.js"></script><script src="assets/assistente.js"></script><script>
 boot({id:'hoje',title:'Hoje',desc:'O que fazer agora, ordenado pelo dinheiro que cada ação protege ou traz. O botão da ação fica dentro do card.',
 view(){
  const m=S.mes,pct=Math.min(100,m.entrou/m.meta*100);
@@ -11,7 +11,7 @@ view(){
  ${S.role!='pers'?`<div class="card"><div class="mut">Quanto entrou no mês</div><div class="big">${R(m.entrou)} <span class="mut" style="font-size:16px">de ${R(m.meta)}</span></div>
  <div class="bar" style="margin:8px 0"><i style="width:${pct}%"></i></div>
  <div class="mut">Previsão de fechamento: <b>${R(m.prev)}</b> · Contratado: <b>${R(m.contratado)}</b> · Alunos ativos: <b>${m.ativos}</b> · Inadimplência: <b>${m.inad}%</b></div></div>
- <div class="pills"><a class="btn pill" href="funil.html">Funil: ${leads} leads</a><a class="btn pill" href="carteira.html">Carteira: ${S.clients.filter(c=>['ativo','novo','risco'].includes(c.est)).length} ativos · ${risco} em risco</a><a class="btn pill" href="numeros.html">Ocupação EZbody: 68%</a><a class="btn pill" href="whatsapp.html">WhatsApp: ${badge('whatsapp')} esperando</a></div>`:''}
+ <div class="pills"><a class="btn pill" href="funil.html">Funil: ${leads} leads</a><a class="btn pill" href="carteira.html">Carteira: ${S.clients.filter(c=>['ativo','novo','risco'].includes(c.est)).length} ativos · ${risco} em risco</a><a class="btn pill" href="numeros.html">Ocupação EZbody: ${(d=>{const h={};S.slots.filter(s=>s.mod=='EZbody'&&s.status!='cancelled'&&s.date>HOJE&&s.date<=d).forEach(s=>{const k=s.date+s.h;h[k]=h[k]||[0,0];h[k][0]=Math.max(h[k][0],s.cap);h[k][1]+=ocup(s)});const v=Object.values(h);return Math.round(v.reduce((a,x)=>a+x[1],0)/v.reduce((a,x)=>a+x[0],0)*100)})(addD(HOJE,7))}% (7 dias)</a><a class="btn pill" href="whatsapp.html">WhatsApp: ${badge('whatsapp')} esperando</a></div>`:''}
  <h2>Ações de hoje (${L.length})</h2>
  ${L.length?actionCards(L):`<div class="card mut">Nenhuma ação pendente. Que tal publicar a campanha de verão? <div class="btnrow"><a class="btn p" href="promocoes.html">Criar promoção</a></div></div>`}`}});
 </script></body></html>
