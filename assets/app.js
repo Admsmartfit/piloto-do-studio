@@ -44,7 +44,7 @@ const PRICE={};
 const FASES={novo:'Novo (0–90 dias)',eng:'Engajado (91–365 dias)',vet:'Veterano (365+ dias)'};
 const PRECO_BASE={cred:15,
  planos:[
-  {id:'anual',nome:'Anual Âncora',meses:12,cr:24,auto:299,descAv:6.4,total:3360,cativo:true,bonus:true,prog:'',desc:'Menor valor por crédito',ativo:true,destaque:true},
+  {id:'anual',nome:'Anual Âncora',meses:12,cr:24,auto:299,descAv:6.4,total:3360,cativo:true,bonus:true,prog:'',desc:'',ativo:true,destaque:true},
   {id:'sem',nome:'Semestral',meses:6,cr:24,auto:318,descAv:6,total:1793.52,cativo:true,bonus:false,prog:'',desc:'',ativo:true,destaque:false},
   {id:'tri',nome:'Trimestral',meses:3,cr:24,auto:336,descAv:5,total:957.60,cativo:true,bonus:false,prog:'',desc:'',ativo:true,destaque:false},
   {id:'mensal',nome:'Mensal Flex',meses:1,cr:24,auto:360,descAv:0,total:360,cativo:false,bonus:false,prog:'',desc:'',ativo:true,destaque:false}],

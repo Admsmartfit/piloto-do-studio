@@ -19,6 +19,7 @@ function catPreview(){const c=C(W.cid),[wds]=CAT_OPS[W.catDias||0],h=W.catH||9;r
 const planosW=()=>planosVenda(W.adj||matriz(W.an).prog);
 const bonusStart=()=>startRecente(C(W.cid))&&(planoDe(W.dur)||{}).bonus;
 function valores(){const [auto,,n,nome,tot]=PRICE[W.dur];const base=W.pay=='avista'?tot/n:auto;const fin=base*(1-W.desc/100);return{auto,n,nome,tot,base,fin,cred:fin/credPlano(W.dur),total:W.pay=='avista'?fin*n:fin}}
+function linkPix(){addMsg(W.cid,'op',`Segue o PIX do seu plano ${valores().nome}: bhs.link/pix/${W.cid}`);save();toast('Link PIX enviado no WhatsApp')}
 function aplicaDesc(d){W.desc=d;const v=valores();if(d>S.travas.maxDesc||v.cred<S.travas.pisoCred){const s=prompt(`Acima da trava do dono (desconto extra máx. ${S.travas.maxDesc}% / piso ${R2(S.travas.pisoCred)} por crédito). Senha do dono (demo: 1234):`);if(s!=='1234'){W.desc=0;toast('Senha incorreta · desconto não aplicado')}}sw()}
 function fimAval(){if(W.cont){W.step++;sw();return}const c=C(W.cid),demo=!W.parq,st=c.startPkg;
  act(st?`Pacote Start: avaliação ${demo?'+ sessão EMS leve ':''}registrada (não consome a franquia de reavaliações)`:`Reavaliação registrada · franquia ${PA(4).aval+1}/75`,()=>{
@@ -79,5 +80,5 @@ view(){
  <div class="card" style="margin-top:10px"><b>${v.nome} · ${{avista:'PIX à vista',auto:'PIX Automático',cartao:'Cartão recorrente'}[W.pay]}</b><div class="big">${W.pay=='avista'?R2(v.total):R2(v.fin)+'/mês'}</div><div class="mut">${R2(v.cred)} por crédito${W.desc?' · desconto extra '+W.desc+'%':''}${W.pay=='auto'?' · hoje: caução de '+R2(v.fin*2):''}${bonusStart()&&W.bonus=='cashback'?' · cashback Start −'+R2(START.preco):''}</div></div>
  <label>Desconto extra (%) · trava do dono: até ${S.travas.maxDesc}% e piso de ${R2(S.travas.pisoCred)} por crédito</label><input type="number" min="0" max="50" value="${W.desc}" onchange="aplicaDesc(+this.value)">
  <div class="card" style="background:#F8FAFC"><b>PIX copia e cola</b><div class="mut" style="word-break:break-all">00020126580014BR.GOV.BCB.PIX0136bhs-${c.id}-asaas5204000053039865406${Math.round(W.pay=='avista'?v.total:v.fin*2)}.00</div><div class="mut">QR na tela do tablet ou link no WhatsApp. Pacote à vista fica em subconta de custódia e é liquidado na quinzena conforme os check-ins.</div></div>
- <div class="btnrow"><button onclick="W.step--;sw()">Voltar</button><button onclick="addMsg(${c.id},'op','Segue o PIX do seu plano ${v.nome}: bhs.link/pix/${c.id}');save();toast('Link PIX enviado no WhatsApp')">Enviar link no WhatsApp</button><button class="p" onclick="concluir()">Confirmar PIX recebido</button></div></div>`}});
+ <div class="btnrow"><button onclick="W.step--;sw()">Voltar</button><button onclick="linkPix()">Enviar link no WhatsApp</button><button class="p" onclick="concluir()">Confirmar PIX recebido</button></div></div>`}});
 </script></body></html>
